@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 fill=%27%23151b21%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2717%27 fill=%27none%27 stroke=%27%23f0a23b%27 stroke-width=%275%27/%3E%3Cpath d=%27M32 6v14M32 44v14M6 32h14M44 32h14%27 stroke=%27%23f0a23b%27 stroke-width=%275%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%23f0a23b%27/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%2310161c'/%3E%3Cpath%20d='M52%2022V12H12v40h40V42'%20fill='none'%20stroke='%239fb0bf'%20stroke-width='6'/%3E%3Cpath%20d='M63%2032H36'%20stroke='%23ff9a3a'%20stroke-width='6'/%3E%3Crect%20x='21'%20y='21'%20width='16'%20height='22'%20fill='%23ff9a3a'/%3E%3C/svg%3E">
 <title>Breach Protocol</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap">
@@ -645,7 +645,16 @@ kbd { font: 400 12px var(--f-mono); color: var(--accent); background: var(--pane
           <div class="row"><label>Effects<b id="v-sfx"></b></label><input type="range" class="rng" id="r-sfx" min="0" max="100" step="1"></div>
           <div class="row"><label>Ambience<b id="v-amb"></b></label><input type="range" class="rng" id="r-amb" min="0" max="100" step="1"></div>
           <div class="actions" style="margin:0"><button type="button" class="btn small ghost" id="r-mute">Mute: off</button> <button type="button" class="btn small ghost" id="r-fps">FPS counter: on</button></div><p class="note" style="margin:6px 0 0">Press M in a match or the menu to mute.</p>
-          <div class="actions" style="margin:8px 0 0"><input id="dev-code" type="password" autocomplete="off" spellcheck="false" placeholder="Tester code" style="width:150px;padding:6px 8px;background:#10161c;color:#dfe8ef;border:1px solid #3a4652;border-radius:4px"> <button type="button" class="btn small ghost" id="dev-go">Redeem</button> <span id="dev-msg" class="note"></span></div>
+        </div>
+        <div class="card" id="card-transfer">
+          <h2>Transfer your save</h2>
+          <p class="note" style="margin:0 0 8px">Pick a passphrase, press Export, copy the code, then paste it into Import on the other computer with the same passphrase.</p>
+          <div class="actions" style="margin:0"><input id="sv-pass" type="password" autocomplete="off" spellcheck="false" placeholder="Passphrase" style="width:150px;padding:6px 8px;background:#10161c;color:#dfe8ef;border:1px solid #3a4652;border-radius:4px"> <button type="button" class="btn small ghost" id="sv-exp">Export</button> <button type="button" class="btn small ghost" id="sv-imp">Import</button> <span id="sv-msg" class="note"></span></div>
+          <textarea id="sv-text" rows="3" spellcheck="false" placeholder="Save code appears here, or paste one to import" style="width:100%;margin-top:6px;padding:6px 8px;background:#10161c;color:#9fb0bf;border:1px solid #3a4652;border-radius:4px;font:11px monospace;resize:vertical"></textarea>
+        </div>
+        <div class="card" id="card-tester">
+          <h2>Tester code</h2>
+          <div class="actions" style="margin:0"><input id="dev-code" type="password" autocomplete="off" spellcheck="false" placeholder="Tester code" style="width:150px;padding:6px 8px;background:#10161c;color:#dfe8ef;border:1px solid #3a4652;border-radius:4px"> <button type="button" class="btn small ghost" id="dev-go">Redeem</button> <span id="dev-msg" class="note"></span></div>
         </div>
       </div>
     </section>
@@ -3823,6 +3832,31 @@ async function devRedeem(code) {
   Save.cr += 25000; await devRotate(); DEV.on = true; DEVK.h = DEVK.s = null; saveData(); return 'ok';
 }
 let devBootP = null;
+/* save transfer: the whole save is sealed with AES-GCM under a key derived from a passphrase (PBKDF2), so it can be moved by copy and paste */
+const b64e = u => { let t = ''; u.forEach(c => t += String.fromCharCode(c)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64d = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return Uint8Array.from(atob(t), c => c.charCodeAt(0)); };
+async function svKey(pass, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 200000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function svExport(pass) {
+  const o = JSON.parse(JSON.stringify(Save)); delete o.dev;
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await svKey(pass, salt), new TextEncoder().encode(JSON.stringify(o))));
+  const all = new Uint8Array(28 + ct.length); all.set(salt, 0); all.set(iv, 16); all.set(ct, 28);
+  return 'BPSAVE1.' + b64e(all);
+}
+async function svImport(text, pass) {
+  text = String(text).replace(/\s+/g, ''); if (text.indexOf('BPSAVE1.') !== 0) throw new Error('That is not a Breach Protocol save code.');
+  const all = b64d(text.slice(8)); let o;
+  try { o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, await svKey(pass, all.slice(0, 16)), all.slice(28)))); } catch (e) { throw new Error('Wrong passphrase, or the code is damaged.'); }
+  if (!o || typeof o.xp !== 'number' || !isFinite(o.xp) || o.xp < 0) throw new Error('The save inside is not valid.');
+  delete o.dev; if (Save.dev) o.dev = Save.dev;
+  const j = JSON.stringify(o);
+  try { localStorage.setItem('bp_save', j); } catch (e) { }
+  try { document.cookie = 'bp_save=' + encodeURIComponent(j) + '; max-age=31536000; path=/; SameSite=Lax'; } catch (e) { }
+  return o;
+}
 const Prog = {
   R0: null,
   level() { return lvlOf(Save.xp); },
@@ -6766,7 +6800,7 @@ function boot() {
   $('res-skip').addEventListener('click', () => { initAudio(); G.lockOK = !TC.on; startRound(true); requestLock(); });
   $('res-load').addEventListener('click', () => { clearZombieMode(); G.mode = 'breach'; G.state = 'menu'; G.phase = 'none'; enemies.forEach(e => enemyGroup.remove(e.model)); enemies.length = 0; showScreen('brief'); buildMap(); buildWorld(); mapDirty = true; });
   flkLoad(); $('menu').classList.add('on'); showScreen('brief');
-  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 65 };
+  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 69 };
 const BUILD_LABEL = BUILD.ver + '-' + BUILD.stage + '.' + BUILD.n;
 (function () { const t = document.createElement('div'); t.id = 'buildtag'; t.textContent = 'v' + BUILD_LABEL; document.body.appendChild(t); const v = $('verline'); if (v) v.textContent = 'v' + BUILD_LABEL + '  //  ' + BUILD.stage.toUpperCase() + ' STAGE'; })();
 window.updRetPrev = updRetPrev;
@@ -6855,11 +6889,19 @@ function syncSliders() {
     const go = async () => { if (!dg || DEV.on) return; dg.disabled = true; const r = await devRedeem(di.value); di.value = ''; dg.disabled = false;
       if (r === 'ok') { dm.textContent = 'Dev mode on. +25000 credits. Reloading...'; setTimeout(() => location.reload(), 1200); } else dm.textContent = r; };
     if (dg) dg.addEventListener('click', go); if (di) di.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); }); if (di) di.addEventListener('keyup', e => e.stopPropagation()); }
+  { const ps = $('sv-pass'), tx = $('sv-text'), ms = $('sv-msg'), say = t => { ms.textContent = t; };
+    [ps, tx].forEach(el => { if (el) { el.addEventListener('keydown', e => e.stopPropagation()); el.addEventListener('keyup', e => e.stopPropagation()); } });
+    const need = () => { if (!(window.crypto && crypto.subtle)) { say('This browser cannot encrypt here.'); return false; } if (ps.value.length < 6) { say('Use a passphrase of at least 6 characters.'); return false; } return true; };
+    const doExp = async () => { if (!need()) return null; say('Working...'); const c = await svExport(ps.value); tx.value = c; say('Code ready. Select it and copy it.'); try { await navigator.clipboard.writeText(c); say('Code ready and copied to the clipboard.'); } catch (e) { tx.select(); } return c; };
+    $('sv-exp').addEventListener('click', doExp);
+    $('sv-imp').addEventListener('click', async () => { if (!need()) return; if (!tx.value.trim()) { say('Paste a save code first.'); return; }
+      if (!confirm('Importing replaces the progress saved in this browser. Continue?')) return;
+      try { say('Working...'); await svImport(tx.value, ps.value); say('Save imported. Reloading...'); setTimeout(() => location.reload(), 900); } catch (e) { say(e.message); } }); }
   const fb = $('r-fps'); if (fb) fb.addEventListener('click', () => { loadout.fps = loadout.fps === false; syncSliders(); saveCfg(); });
   const m = $('r-mute'); if (m) m.addEventListener('click', () => { loadout.mute = !loadout.mute; syncSliders(); saveCfg(); initAudio(); applyVol(); });
   syncSliders();
 })();
-window.__game = { devRedeem, DEV, Prog, WEAPONS, UNLOCK_LV, castRay, damageEnemy, fireFlame, OPERATORS, resetPlayer, tryFire, pickupIntel, endRound, FPSP, fpsTick, lootRoll, Store, RAR, sellPrice, startDM, updateDM, DM, lineClear, ammoOnImpact, updateBurns, traceBullet, perkFx, perkOf, PERKS, spProf, spreadDir, updatePerks, hurtPlayer, shellFx, shellOf, SHELLS, UNLOCK_LV, wgOpen, wgRender, wMove, peekGate, aimNear, shootMines, addMine, buildGunModel, rayVsEnemy, castRay, setFov, fovBase, toggleLaser, updateLaser, LZ, ammoFx, AMMO, laserOwned, circleGuard, applyVol, loadout, playAmb, vK, mines, placeMine, finishMine, nearMiss, bulletScare, duelMineSpot, aLayMine, rollPlan, DUEL, duLean, HC, hushCam, setStance, DA, toggleDrone, drone, RINGS, enemies, Store, LOOT, RAR, lootRoll, lootTex, vmMats, playerBody, drawSilhouette, WEAPONS, switchWeapon, duelGadget, decoys, dBars, DUEL_MAP, DM_MAP, nearestFree, keys, OPERATORS, DM, smokes, spawnSmoke, smokeBlocks, startDM, startDuel, ETYPES, makeEnemy, scaledDiff, updatePunish, DFN, DUEL, HAB, habLoad, habSave, habSample, FL, GLASSF, breakGlass, glassCell, traceBullet, damageWall, breakableNear, endRound, damageEnemy, hurtPlayer, mines, noiseEvent, floorKind, FL, EV, switchFloor, damageBoard, allEnemies, BOARDS, STAIRS, holeNear, BIND, KB, kbAssign, kbReset, kn, openHelp, closeHelp, mouse, T, toggleFullscreen, toggleDrone, G, P, enemies, fires, drone, loadout, startRound, endPrep, grid, tick: frame, ZW, supplies, startZombies, Store, FX, OBJV, OPERATORS, useAbility, bees, nades, mines, Prog, Save, ACHS, collidesY, nests, gases, DEF, tryClimb, EGG, ROSTER, RUNS, STAIR_L, STAIR_N, runCell, stairInfo, ROOMS, keys, drone, traceBullet, GLASSF, toggleDrone, Prog, EV, collidesY, FLK, HB, REINF_N: () => REINF_N };
+window.__game = { svExport, svImport, devRedeem, DEV, Prog, WEAPONS, UNLOCK_LV, castRay, damageEnemy, fireFlame, OPERATORS, resetPlayer, tryFire, pickupIntel, endRound, FPSP, fpsTick, lootRoll, Store, RAR, sellPrice, startDM, updateDM, DM, lineClear, ammoOnImpact, updateBurns, traceBullet, perkFx, perkOf, PERKS, spProf, spreadDir, updatePerks, hurtPlayer, shellFx, shellOf, SHELLS, UNLOCK_LV, wgOpen, wgRender, wMove, peekGate, aimNear, shootMines, addMine, buildGunModel, rayVsEnemy, castRay, setFov, fovBase, toggleLaser, updateLaser, LZ, ammoFx, AMMO, laserOwned, circleGuard, applyVol, loadout, playAmb, vK, mines, placeMine, finishMine, nearMiss, bulletScare, duelMineSpot, aLayMine, rollPlan, DUEL, duLean, HC, hushCam, setStance, DA, toggleDrone, drone, RINGS, enemies, Store, LOOT, RAR, lootRoll, lootTex, vmMats, playerBody, drawSilhouette, WEAPONS, switchWeapon, duelGadget, decoys, dBars, DUEL_MAP, DM_MAP, nearestFree, keys, OPERATORS, DM, smokes, spawnSmoke, smokeBlocks, startDM, startDuel, ETYPES, makeEnemy, scaledDiff, updatePunish, DFN, DUEL, HAB, habLoad, habSave, habSample, FL, GLASSF, breakGlass, glassCell, traceBullet, damageWall, breakableNear, endRound, damageEnemy, hurtPlayer, mines, noiseEvent, floorKind, FL, EV, switchFloor, damageBoard, allEnemies, BOARDS, STAIRS, holeNear, BIND, KB, kbAssign, kbReset, kn, openHelp, closeHelp, mouse, T, toggleFullscreen, toggleDrone, G, P, enemies, fires, drone, loadout, startRound, endPrep, grid, tick: frame, ZW, supplies, startZombies, Store, FX, OBJV, OPERATORS, useAbility, bees, nades, mines, Prog, Save, ACHS, collidesY, nests, gases, DEF, tryClimb, EGG, ROSTER, RUNS, STAIR_L, STAIR_N, runCell, stairInfo, ROOMS, keys, drone, traceBullet, GLASSF, toggleDrone, Prog, EV, collidesY, FLK, HB, REINF_N: () => REINF_N };
   requestAnimationFrame(frame);
 }
 Promise.resolve(devBootP).catch(() => { }).then(boot);
