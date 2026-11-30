@@ -645,6 +645,7 @@ kbd { font: 400 12px var(--f-mono); color: var(--accent); background: var(--pane
           <div class="row"><label>Effects<b id="v-sfx"></b></label><input type="range" class="rng" id="r-sfx" min="0" max="100" step="1"></div>
           <div class="row"><label>Ambience<b id="v-amb"></b></label><input type="range" class="rng" id="r-amb" min="0" max="100" step="1"></div>
           <div class="actions" style="margin:0"><button type="button" class="btn small ghost" id="r-mute">Mute: off</button> <button type="button" class="btn small ghost" id="r-fps">FPS counter: on</button></div><p class="note" style="margin:6px 0 0">Press M in a match or the menu to mute.</p>
+          <div class="actions" style="margin:8px 0 0"><input id="dev-code" type="password" autocomplete="off" spellcheck="false" placeholder="Tester code" style="width:150px;padding:6px 8px;background:#10161c;color:#dfe8ef;border:1px solid #3a4652;border-radius:4px"> <button type="button" class="btn small ghost" id="dev-go">Redeem</button> <span id="dev-msg" class="note"></span></div>
         </div>
       </div>
     </section>
@@ -1598,6 +1599,7 @@ const WEAPONS = {
   ak47:  { id: 'ak47', name: 'AK-47', slot: 0, kind: 'ar', sfx: 'ar', dmg: 36, rpm: 600, mag: 30, res: 120, reload: 2.5, modes: ['AUTO', 'SEMI'], spread: 0.013, rv: 0.0098, rh: 0.0046, pellets: 1, adsFov: 60, adsPos: 0.34, desc: 'Hits hard and kicks harder. Tame it in short bursts.', stat: '36 dmg // 600 rpm // heavy recoil' },
   famas: { id: 'famas', name: 'FAMAS', slot: 0, kind: 'ar', sfx: 'ar', dmg: 25, rpm: 950, mag: 25, res: 125, reload: 2.2, modes: ['AUTO', 'SEMI'], spread: 0.009, rv: 0.0048, rh: 0.002, pellets: 1, adsFov: 56, adsPos: 0.34, desc: 'French bullpup that empties a magazine in two seconds.', stat: '25 dmg // 950 rpm // bullpup' },
   fal:   { id: 'fal', name: 'FN FAL', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 54, rpm: 360, mag: 20, res: 80, reload: 2.4, modes: ['SEMI', 'AUTO'], spread: 0.007, rv: 0.019, rh: 0.005, pellets: 1, adsFov: 52, adsPos: 0.36, desc: 'Battle rifle. Two body shots down a defender.', stat: '54 dmg // 360 rpm' },
+  mcx: { id: 'mcx', name: 'MCX Spear', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 46, rpm: 600, mag: 20, res: 80, reload: 2.1, modes: ['AUTO', 'SEMI'], spread: 0.0065, rv: 0.013, rh: 0.0035, pellets: 1, adsFov: 52, adsPos: 0.36, desc: 'The top of the battle rifle line: 6.8 mm punch, fast cycling and a tight bloom.', stat: '46 dmg // 600 rpm' },
   scarh: { id: 'scarh', name: 'SCAR-H', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 47, rpm: 500, mag: 20, res: 80, reload: 2.3, modes: ['AUTO', 'SEMI'], spread: 0.0075, rv: 0.014, rh: 0.004, pellets: 1, adsFov: 54, adsPos: 0.36, desc: 'Controllable full-auto battle rifle.', stat: '47 dmg // 500 rpm' },
   m14:   { id: 'm14', name: 'M14 EBR', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 62, rpm: 330, mag: 20, res: 60, reload: 2.7, modes: ['SEMI'], spread: 0.005, rv: 0.021, rh: 0.004, pellets: 1, adsFov: 46, adsPos: 0.36, desc: 'Semi-auto designated marksman rifle.', stat: '62 dmg // semi // 20 rounds' },
   svd:   { id: 'svd', name: 'SVD Dragunov', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 76, rpm: 240, mag: 10, res: 30, reload: 3.0, modes: ['SEMI'], spread: 0.0035, rv: 0.026, rh: 0.004, pellets: 1, adsFov: 40, adsPos: 0.36, desc: 'Long-range killer with a heavy kick and a slow reload.', stat: '76 dmg // semi // 10 rounds' },
@@ -1670,6 +1672,7 @@ function gunTweak(id, g, m, L) {   // every long gun gets its own silhouette on 
     case 'm4a4': V(0.024, 0.012, 0.32, 'light', 0, -0.014, -0.1); V(0.03, 0.07, 0.04, 'dark', 0, -0.105, -L * 0.95, -0.15); m.mag.scale.set(1, 1.1, 1); m.stock.scale.set(1, 1, 1.15); V(0.026, 0.026, 0.07, 'dark', 0, -0.045, fz - 0.03); break;
     case 'ak47': m.mag.rotation.x = 0.5; m.mag.scale.set(1, 1.45, 1.15); m.mag.position.set(0, -0.165, -0.05); V(0.02, 0.02, 0.22, 'mid', 0, -0.026, -L * 0.95); V(0.01, 0.04, 0.012, 'dark', 0, -0.05, fz - 0.06); V(0.044, 0.014, 0.2, 'dark', 0, -0.016, 0.0); break;
     case 'fal': m.mag.rotation.x = 0.05; m.mag.scale.set(1, 1.15, 1.4); V(0.018, 0.034, 0.22, 'mid', 0, -0.012, -0.05); V(0.024, 0.024, 0.1, 'mid', 0, -0.03, -L * 1.0); V(0.03, 0.02, 0.04, 'dark', 0, -0.045, fz - 0.03); break;
+    case 'mcx': m.rec.material = vmMats.dark; m.hg.material = vmMats.dark; m.mag.scale.set(1, 1.05, 1.2); m.stock.scale.set(0.55, 1, 1.0); V(0.026, 0.012, 0.36, 'light', 0, -0.012, -0.1); V(0.03, 0.026, 0.14, 'mid', 0, -0.03, -L * 0.98); V(0.016, 0.03, 0.2, 'light', 0, 0.016, -0.12); break;
     case 'scarh': m.rec.material = vmMats.tan; m.hg.material = vmMats.tan; m.mag.scale.set(1, 1.1, 1.3); m.stock.scale.set(1, 1.15, 1.1); V(0.026, 0.012, 0.38, 'light', 0, -0.012, -0.1); V(0.034, 0.034, 0.08, 'dark', 0, -0.045, fz - 0.04); break;
     case 'm14': m.opt.visible = false; m.stock.scale.set(1.1, 1.2, 1.7); m.stock.position.z += 0.1; m.mag.scale.set(1, 0.8, 1.1); V(0.044, 0.016, 0.4, 'wood', 0, -0.018, -0.2); break;
     case 'svd': m.stock.scale.set(0.55, 1.1, 1.1); V(0.018, 0.075, 0.02, 'dark', 0, -0.085, 0.13); V(0.032, 0.05, 0.2, 'dark', 0, 0.01, -0.05); V(0.04, 0.04, 0.02, 'light', 0, 0.01, -0.16); m.mag.rotation.x = 0.25; m.mag.scale.set(1, 1.1, 1.0); V(0.03, 0.03, 0.08, 'dark', 0, -0.045, fz - 0.1); break;
@@ -1721,7 +1724,7 @@ function buildGunModel(id) {
     else if (id === 'm60') { vbox(g, 0.03, 0.07, 0.3, 'mid', 0, -0.012, -0.3); vbox(g, 0.06, 0.06, 0.1, 'light', 0, -0.17, 0.05); vbox(g, 0.03, 0.03, 0.2, 'dark', 0, -0.045, -0.78); }
     hands(0.0, -0.3);
     muzzleZ = id === 'mg5' ? -0.94 : id === 'negev' ? -0.72 : id === 'm60' ? -0.88 : id === 'rpk' ? -0.88 : -0.74;
-  } else if (['r4c', 'm16a4', 'ak74', 'galil', 'fnc', 'vz58', 'akm', 'acr', 'hk416', 'g36', 'an94', 'g3', 'sg553', 'mp9', 'mac10', 'bizon', 'mp7', 'sr25', 'm4a4', 'uzi', 'kriss', 'ak47', 'fal', 'scarh', 'm14', 'svd', 'mp5', 'p90', 'ump'].includes(id)) {
+  } else if (['r4c', 'm16a4', 'ak74', 'galil', 'fnc', 'vz58', 'akm', 'acr', 'hk416', 'g36', 'an94', 'g3', 'sg553', 'mp9', 'mac10', 'bizon', 'mp7', 'sr25', 'm4a4', 'uzi', 'kriss', 'ak47', 'fal', 'scarh', 'mcx', 'm14', 'svd', 'mp5', 'p90', 'ump'].includes(id)) {
     const SMGL = ['mp9', 'mac10', 'bizon', 'mp7', 'uzi', 'kriss', 'mp5', 'p90', 'ump'].includes(id), BIG = ['sr25', 'm14', 'svd'].includes(id), HG = ['ak47', 'akm', 'vz58', 'fal', 'm14', 'svd'].includes(id) ? 'wood' : 'mid';
     const L = SMGL ? 0.28 : id === 'svd' ? 0.48 : id === 'm14' ? 0.46 : id === 'sr25' ? 0.44 : id === 'fal' ? 0.42 : 0.36;
     const rec = vbox(g, 0.05, 0.085, L, 'dark', 0, -0.062, -L / 2 + 0.06);                 // receiver
@@ -2018,7 +2021,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') { setFov(fovBase() + 5, true); return; }
   if (e.code === 'Period') { toggleLaser(); return; }
   if (e.code === 'KeyI') { toggleHeartbeat(); return; }
-  if (e.code === 'KeyL') { if (Prog.level() < UNLOCK_LV.up.thermal) toast('Thermal scope unlocks at level ' + UNLOCK_LV.up.thermal); else { P.thermal = !P.thermal; toast(P.thermal ? 'Thermal scope ON (aim in scope view)' : 'Thermal scope off'); } return; }
+  if (e.code === 'KeyL') { if (Prog.eff() < UNLOCK_LV.up.thermal) toast('Thermal scope unlocks at level ' + UNLOCK_LV.up.thermal); else { P.thermal = !P.thermal; toast(P.thermal ? 'Thermal scope ON (aim in scope view)' : 'Thermal scope off'); } return; }
   if (e.code === 'KeyZ') { loadout.scope = scopeMode() ? 'iron' : 'scope'; toast('Aim view: ' + (scopeMode() ? 'SCOPE (hold right mouse, or N)' : 'iron sights')); saveCfg(); return; }
   if (G.phase !== 'action') return;
   if (e.code === 'Tab') { toggleDrone(); return; }
@@ -2084,7 +2087,7 @@ function finishReloadStep() {
   }
 }
 const KIND_SP = { ar: { move: 1.3, bloom: 0.035, ads: 0.32, ax: 1, ay: 1 }, smg: { move: 1.1, bloom: 0.03, ads: 0.4, ax: 1.15, ay: 0.85 }, lmg: { move: 1.8, bloom: 0.06, ads: 0.45, ax: 1, ay: 1.2 }, dmr: { move: 2.2, bloom: 0.05, ads: 0.15, ax: 0.85, ay: 0.85 }, sniper: { move: 4, bloom: 0.08, ads: 0.05, ax: 1, ay: 1 }, pistol: { move: 0.9, bloom: 0.04, ads: 0.4, ax: 1, ay: 1 }, magnum: { move: 1.4, bloom: 0.06, ads: 0.35, ax: 1, ay: 1 }, sg: { move: 0.8, bloom: 0.01, ads: 0.6, ax: 1, ay: 1 }, gl: { move: 1, bloom: 0, ads: 1, ax: 1, ay: 1 } };
-const ID_SP = { ak47: { bloom: 0.045, ax: 0.9, ay: 1.2 }, akm: { bloom: 0.05, ay: 1.25 }, famas: { bloom: 0.02 }, mp5: { bloom: 0.018, move: 0.8 }, kriss: { bloom: 0.02, ay: 1.0 }, uzi: { bloom: 0.05, move: 1.5, ax: 1.3 }, mac10: { bloom: 0.05, move: 1.5, ax: 1.3 }, p90: { bloom: 0.02, move: 0.9 }, acr: { bloom: 0.025 }, g36: { bloom: 0.025 }, m16a4: { bloom: 0.02, move: 1.1, ax: 0.9, ay: 0.9 }, galil: { bloom: 0.04 }, an94: { bloom: 0.04, ay: 1.2 }, m4a4: { bloom: 0.03 }, m870: { ax: 1.35, ay: 0.7 }, spas: { ax: 0.8, ay: 1.3 }, m3k: { ax: 1.1, ay: 0.95 }, aa12: { ax: 1.2 }, m60: { bloom: 0.07 }, negev: { bloom: 0.05, ax: 1.2 }, deagle: { bloom: 0.07, move: 1.6 }, g18: { bloom: 0.05, ax: 1.2 }, tec9: { bloom: 0.055, ax: 1.25 } };
+const ID_SP = { mcx: { bloom: 0.02, ay: 0.9 }, ak47: { bloom: 0.045, ax: 0.9, ay: 1.2 }, akm: { bloom: 0.05, ay: 1.25 }, famas: { bloom: 0.02 }, mp5: { bloom: 0.018, move: 0.8 }, kriss: { bloom: 0.02, ay: 1.0 }, uzi: { bloom: 0.05, move: 1.5, ax: 1.3 }, mac10: { bloom: 0.05, move: 1.5, ax: 1.3 }, p90: { bloom: 0.02, move: 0.9 }, acr: { bloom: 0.025 }, g36: { bloom: 0.025 }, m16a4: { bloom: 0.02, move: 1.1, ax: 0.9, ay: 0.9 }, galil: { bloom: 0.04 }, an94: { bloom: 0.04, ay: 1.2 }, m4a4: { bloom: 0.03 }, m870: { ax: 1.35, ay: 0.7 }, spas: { ax: 0.8, ay: 1.3 }, m3k: { ax: 1.1, ay: 0.95 }, aa12: { ax: 1.2 }, m60: { bloom: 0.07 }, negev: { bloom: 0.05, ax: 1.2 }, deagle: { bloom: 0.07, move: 1.6 }, g18: { bloom: 0.05, ax: 1.2 }, tec9: { bloom: 0.055, ax: 1.25 } };
 function spProf(d) { return Object.assign({}, KIND_SP[d.kind] || KIND_SP.ar, ID_SP[d.id] || {}); }
 function spreadDir(fx, fy, fz, sp, ax, ay) {
   const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * sp;
@@ -3758,7 +3761,7 @@ const RF = {};                          // flags for the current round
 const LV_K = 200;
 const lvlOf = xp => 1 + Math.floor(Math.sqrt(xp / LV_K));
 const xpAt = l => (l - 1) * (l - 1) * LV_K;
-const UNLOCK_LV = { op: { dino: 3, hush: 5, viper: 2, echo: 3, bumblebee: 4, bomb: 4, boulder: 6, pyro: 7 }, mode: { duel: 3, defend: 5 }, wpn: { m16a4: 8, vz58: 9, l85: 10, galil: 13, ak74: 15, akm: 17, fnc: 21, type95: 23, m870: 2, sb1: 2, m1911: 2, uzi: 3, m3k: 4, tec9: 4, mac10: 5, spas: 6, usp: 6, tango: 6, ump: 7, fal: 8, rev: 8, sr25: 9, mp9: 10, aa12: 11, fiveseven: 11, m14: 12, ak47: 13, bizon: 14, g18: 14, g3: 15, scarh: 16, m249: 17, rpk: 18, deagle: 18, saiga12: 19, mp5: 20, svd: 21, p90: 22, mg5: 23, negev: 24, aug: 25, m4a4: 26, acr: 27, g36: 28, an94: 29, kriss: 30, hk416: 31, sg553: 32, m60: 33, famas: 34 }, gad: { flash: 2, smoke: 3 }, dif: { elite: 3 }, up: { thermal: 3 } };
+const UNLOCK_LV = { op: { dino: 3, hush: 5, viper: 2, echo: 3, bumblebee: 4, bomb: 4, boulder: 6, pyro: 7 }, mode: { duel: 3, defend: 5 }, wpn: { m1911: 2, sb1: 2, m870: 2, uzi: 3, tec9: 4, mac10: 5, usp: 6, tango: 6, spas: 6, m3k: 6, bizon: 7, ump: 7, saiga12: 7, rev: 8, p90: 8, mp5: 9, mp9: 9, l85: 10, fiveseven: 11, m16a4: 11, aa12: 12, aug: 12, ak74: 13, g18: 14, svd: 14, fnc: 15, vz58: 15, rpk: 16, fal: 17, deagle: 18, g36: 18, galil: 18, m60: 19, acr: 20, type95: 21, sr25: 21, m14: 22, m4a4: 23, ak47: 24, m249: 24, akm: 25, kriss: 26, sg553: 27, mg5: 27, hk416: 28, g3: 29, famas: 30, scarh: 30, negev: 31, an94: 32, mcx: 33 }, gad: { flash: 2, smoke: 3 }, dif: { elite: 3 }, up: { thermal: 3 } };
 const ACHS = [
   { id: 'first', name: 'First Blood', desc: 'Eliminate a target.', t: c => c.T.k >= 1 },
   { id: 'win1', name: 'Mission Complete', desc: 'Win a round.', t: c => c.T.wins >= 1 },
@@ -3782,7 +3785,7 @@ const ACHS = [
   { id: 'roster', name: 'Full Roster', desc: 'Play a round with every operator.', t: c => c.ops >= OPERATORS.length },
   { id: 'lv5', name: 'Rising Star', desc: 'Reach level 5.', t: c => lvlOf(c.xp) >= 5 }
 ];
-const Save = { dups: {}, cfg: {}, cr: 0, own: [], eq: { gun: 'default', scope: 'default' }, inv: {}, pity: { r: 0, l: 0, n: 0 }, free: '', spent: 0, xp: 0, T: { k: 0, h: 0, r: 0, wins: 0, w: 0, ex: 0, zk: 0, mn: 0, bee: 0, gl: 0, bw: 0 }, a: [], o: [] };
+const Save = { dev: null, dups: {}, cfg: {}, cr: 0, own: [], eq: { gun: 'default', scope: 'default' }, inv: {}, pity: { r: 0, l: 0, n: 0 }, free: '', spent: 0, xp: 0, T: { k: 0, h: 0, r: 0, wins: 0, w: 0, ex: 0, zk: 0, mn: 0, bee: 0, gl: 0, bw: 0 }, a: [], o: [] };
 function saveData() {
   const s = JSON.stringify(Save);
   try { document.cookie = 'bp_save=' + encodeURIComponent(s) + '; max-age=31536000; path=/; SameSite=Lax'; } catch (e) { }
@@ -3793,12 +3796,39 @@ function loadData() {
   const tryParse = s => { try { const o = JSON.parse(s); if (o && typeof o.xp === 'number' && (!best || o.xp > best.xp)) best = o; } catch (e) { } };
   try { const m = document.cookie.split('; ').find(c => c.startsWith('bp_save=')); if (m) tryParse(decodeURIComponent(m.slice(8))); } catch (e) { }
   try { const s = localStorage.getItem('bp_save'); if (s) tryParse(s); } catch (e) { }
-  if (best) { Save.xp = best.xp; Object.assign(Save.T, best.T || {}); Save.a = best.a || []; Save.o = best.o || []; Save.cfg = best.cfg || {}; Save.egg = !!best.egg; Save.cr = typeof best.cr === 'number' ? best.cr : Math.round(best.xp * 0.5); Save.own = best.own || []; Save.eq = Object.assign({ gun: 'default', scope: 'default' }, best.eq || {}); Save.inv = best.inv || {}; Save.pity = Object.assign({ r: 0, l: 0, n: 0 }, best.pity || {}); Save.dups = best.dups || {}; Save.free = best.free || ''; Save.spent = best.spent || 0; }
+  if (best) { Save.xp = best.xp; Object.assign(Save.T, best.T || {}); Save.a = best.a || []; Save.o = best.o || []; Save.cfg = best.cfg || {}; Save.egg = !!best.egg; Save.cr = typeof best.cr === 'number' ? best.cr : Math.round(best.xp * 0.5); Save.own = best.own || []; Save.eq = Object.assign({ gun: 'default', scope: 'default' }, best.eq || {}); Save.inv = best.inv || {}; Save.pity = Object.assign({ r: 0, l: 0, n: 0 }, best.pity || {}); Save.dups = best.dups || {}; Save.free = best.free || ''; Save.spent = best.spent || 0; Save.dev = best.dev || null; }
 }
+/* tester code: only a salted PBKDF2 hash ships in the page. A valid code turns on dev mode, which is stored as a token tied to a nonce that is
+   replaced on every load, then the hash is wiped from memory so the page cannot be asked for it again. */
+const DEVK = { s: 'aac2421f84362f7ea20ef3e46a376091', h: 'c1fd07c74fe318e273fb48126eefc821831d904e85cd3395d69a75b3f1f23003', it: 150000 }, DEV = { on: false, tries: 0 };
+const devHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const devSha = async str => devHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)));
+async function devPbk(code, saltHex, it) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  return devHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new Uint8Array(saltHex.match(/../g).map(x => parseInt(x, 16))), iterations: it }, k, 256));
+}
+async function devRotate() { const n = devHex(crypto.getRandomValues(new Uint8Array(16))); Save.dev = { n, t: await devSha(DEVK.h + n) }; saveData(); }
+async function devBoot() {
+  try { if (DEVK.h && Save.dev && Save.dev.n && Save.dev.t === await devSha(DEVK.h + Save.dev.n)) { DEV.on = true; await devRotate(); DEVK.h = DEVK.s = null; } else if (Save.dev) { Save.dev = null; saveData(); } } catch (e) { }
+}
+async function devRedeem(code) {
+  if (!(window.crypto && crypto.subtle)) return 'This browser cannot check codes here.';
+  if (DEV.on) return 'Dev mode is already active.';
+  if (!DEVK.h) return 'Code entry is closed.';
+  if (DEV.tries >= 5) return 'Too many attempts. Reload the page to try again.';
+  DEV.tries++;
+  const h = await devPbk(String(code).trim().toUpperCase().replace(/\s+/g, ''), DEVK.s, DEVK.it);
+  let d = h.length ^ DEVK.h.length; for (let i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ DEVK.h.charCodeAt(i);
+  if (d) return 'Invalid code.';
+  Save.cr += 25000; await devRotate(); DEV.on = true; DEVK.h = DEVK.s = null; saveData(); return 'ok';
+}
+let devBootP = null;
 const Prog = {
   R0: null,
   level() { return lvlOf(Save.xp); },
-  lock(kind, id) { if (kind === 'wpn' && WEAPONS[id] && WEAPONS[id].secret && !Save.egg) return 99; const n = (UNLOCK_LV[kind] || {})[id] || 0; return n > Prog.level() ? n : 0; },
+  eff() { return DEV.on ? 99 : Prog.level(); },
+  egg() { return Save.egg || DEV.on; },
+  lock(kind, id) { if (DEV.on) return 0; if (kind === 'wpn' && WEAPONS[id] && WEAPONS[id].secret && !Save.egg) return 99; const n = (UNLOCK_LV[kind] || {})[id] || 0; return n > Prog.level() ? n : 0; },
   begin() { Prog.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)]; Prog.kit0 = Save.inv.medkit || 0; clearTimeout(Prog.ctT); Prog.ctT = setTimeout(() => { if (G.state === 'play') feed('Contract: ' + Prog.contract.text + '  (+45 XP)'); }, 4500); Prog.R0 = { k: stats.kills, h: stats.heads, w: stats.walls, s: stats.shots, hit: stats.hits, tk: stats.taken || 0 }; Prog.kc = { mine: 0, bee: 0, gl: 0 }; for (const k in RF) delete RF[k]; },
   credit(kind, n) { if (n > 0 && Prog.kc && kind in Prog.kc) Prog.kc[kind] += n; },
   award(win, zm) {
@@ -3889,7 +3919,7 @@ const Prog = {
   },
   reset() { Save.xp = 0; Save.cr = 0; Save.own = []; Save.inv = {}; Save.pity = { r: 0, l: 0, n: 0 }; Save.dups = {}; Save.free = ''; Save.spent = 0; Save.eq = { gun: 'default', scope: 'default', pskin: 'default' }; Save.egg = false; Save.cfg = Save.cfg || {}; Object.keys(Save.T).forEach(k => Save.T[k] = 0); Save.a = []; Save.o = []; saveData(); }
 };
-loadData();
+loadData(); devBootP = devBoot();
 ['ret', 'col', 'lens', 'scope', 'lean', 'melee'].forEach(k => { if (Save.cfg[k]) loadout[k] = Save.cfg[k]; });
 loadout.fps = true; ['fov', 'vol', 'sfx', 'amb', 'mute', 'fps'].forEach(k => { if (Save.cfg[k] !== undefined) loadout[k] = Save.cfg[k]; });
 (function restoreLoadout() {   // operator, weapons, gadget, difficulty and mode come back from the cookie too
@@ -6409,7 +6439,7 @@ function updateCamera(dt) {
 /* ---------- screen effects, markers, minimap, HUD ---------- */
 function flashScreen(v) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = v; void f.offsetWidth; f.style.transition = 'opacity 1.4s ease-out'; f.style.opacity = 0; }
 const mk = $('markers'), mkx = mk.getContext('2d'), _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3(), _pv3 = new THREE.Vector3();
-function thermalOn() { return !!P.thermal && P.alive && !drone.alive && scopeMode() && P.ads > 0.6 && Prog.level() >= UNLOCK_LV.up.thermal; }
+function thermalOn() { return !!P.thermal && P.alive && !drone.alive && scopeMode() && P.ads > 0.6 && Prog.eff() >= UNLOCK_LV.up.thermal; }
 let thermalWas = false;
 function drawThermal(w, h) {
   const on = thermalOn();
@@ -6620,7 +6650,7 @@ const CLS_COL = { 'Health': '#ff5a4a', 'Tactical': '#4aa3ff', 'Arena': '#ff5a4a'
   'Assault rifles': '#ff9a3a', 'Battle rifles': '#e0544a', 'Marksman rifles': '#b479ff', 'Submachine guns': '#3ac6e8', 'Shotguns': '#f0cc3a', 'Light machine guns': '#6dd16d', 'Sniper rifles': '#ff7ad9', 'Launchers': '#ff5a9a',
   'Pistols': '#a9b4be', 'Magnums': '#d6a560', 'Weapons': '#f0cc3a', 'Tech': '#3ac6e8', 'Other': '#777f88' };
 const WPN_CLASS = { r4c: 'Assault rifles', m4a4: 'Assault rifles', aug: 'Assault rifles', ak47: 'Assault rifles', famas: 'Assault rifles', m16a4: 'Assault rifles', l85: 'Assault rifles', galil: 'Assault rifles', ak74: 'Assault rifles', fnc: 'Assault rifles', type95: 'Assault rifles', akm: 'Battle rifles', vz58: 'Battle rifles', acr: 'Assault rifles', hk416: 'Assault rifles', g36: 'Assault rifles', an94: 'Assault rifles', sg553: 'Assault rifles', g3: 'Battle rifles', mp9: 'Submachine guns', mac10: 'Submachine guns', bizon: 'Submachine guns', saiga12: 'Shotguns', rpk: 'Light machine guns', m60: 'Light machine guns', m1911: 'Pistols', tec9: 'Pistols',
-  fal: 'Battle rifles', scarh: 'Battle rifles', m14: 'Battle rifles', sr25: 'Marksman rifles', svd: 'Marksman rifles',
+  fal: 'Battle rifles', scarh: 'Battle rifles', mcx: 'Battle rifles', m14: 'Battle rifles', sr25: 'Marksman rifles', svd: 'Marksman rifles',
   mp7: 'Submachine guns', uzi: 'Submachine guns', kriss: 'Submachine guns', mp5: 'Submachine guns', ump: 'Submachine guns', p90: 'Submachine guns',
   sb1: 'Shotguns', m870: 'Shotguns', m3k: 'Shotguns', spas: 'Shotguns', aa12: 'Shotguns', m249: 'Light machine guns', mg5: 'Light machine guns', negev: 'Light machine guns', gl: 'Launchers', msl: 'Launchers', tango: 'Sniper rifles', whisper: 'Sniper rifles', at4: 'Launchers',
   p12: 'Pistols', mini: 'Pistols', fiveseven: 'Pistols', usp: 'Pistols', g18: 'Pistols', deagle: 'Magnums', rev: 'Magnums' };
@@ -6681,7 +6711,7 @@ function buildLoadoutUI() {
   opts('o-mode', [{ key: 'breach', name: 'Breach', desc: 'Attack the safehouse. Launch your drone with Tab to scout defenders.', stat: '9 defenders' }, { key: 'defuse', name: 'Defuse', desc: 'Three bombs are ticking inside the compound. Defuse them all before time runs out.', stat: '3 bombs // 170s' }, { key: 'zombies', name: 'Zombies', desc: 'Just you, waves of zombies and a few supply crates.', stat: 'Endless waves' }, { key: 'deathmatch', name: 'Deathmatch', desc: 'A concrete maze and up to five hunters. Kill them all before the 5 minute clock runs out.', stat: '5 hunters // 5 min' }, { key: 'duel', name: 'Duel', desc: 'A small 1v1 arena against one very smart duelist. It hears your footsteps, counter-strafes, flanks campers and punishes reloads. First to 3.', stat: 'First to 3 // 1:00 rounds // level 3', lock: Prog.lock('mode', 'duel') }, { key: 'defend', name: 'Defend', desc: 'Hold the sealed vault. 1:30 to build funnels, place charges and cameras (Enter skips), then coordinated attackers blow their way in.', stat: '3 waves // 5 min // level 5', lock: Prog.lock('mode', 'defend') }], () => loadout.mode, k => { loadout.mode = k; updateModeUI(); });
   opts('o-scope', [{ key: 'iron', name: 'Iron sights', desc: 'Aim with the gun model on screen.', stat: 'Z to switch' }, { key: 'scope', name: 'Scope view', desc: 'Look straight through the sights. Gun hidden, higher zoom.', stat: 'Z to switch' }], () => loadout.scope, k => { loadout.scope = k; saveCfg(); });
   opts('o-op', OPERATORS.map((o, i) => ({ key: i, name: o.name, desc: o.desc, stat: o.stat, lock: Prog.lock('op', o.id) })), () => loadout.op, k => { loadout.op = k; updateKitUI(); });
-  opts('o-pri', Object.values(WEAPONS).filter(w => w.slot === 0 && (!w.secret || Save.egg)).map(w => ({ key: w.id, name: w.name, desc: w.desc, stat: w.stat, lock: Prog.lock('wpn', w.id) })), () => loadout.pri, k => loadout.pri = k);
+  opts('o-pri', Object.values(WEAPONS).filter(w => w.slot === 0 && (!w.secret || Prog.egg())).map(w => ({ key: w.id, name: w.name, desc: w.desc, stat: w.stat, lock: Prog.lock('wpn', w.id) })), () => loadout.pri, k => loadout.pri = k);
   opts('o-sec', Object.values(WEAPONS).filter(w => w.slot === 1 && !w.dino).map(w => ({ key: w.id, name: w.name, desc: w.desc, stat: w.stat, lock: Prog.lock('wpn', w.id) })), () => loadout.sec, k => loadout.sec = k);
   opts('o-melee', MELEES.map(m => ({ key: m.id, name: m.name, desc: m.desc, stat: m.stat })), () => loadout.melee, k => { loadout.melee = k; saveCfg(); });
   opts('o-gad', GRENADES.filter(g => !g.hidden).map(g => ({ key: g.id, name: g.name, desc: g.desc, stat: g.stat, lock: Prog.lock('gad', g.id) })), () => loadout.gad, k => loadout.gad = k);
@@ -6736,7 +6766,7 @@ function boot() {
   $('res-skip').addEventListener('click', () => { initAudio(); G.lockOK = !TC.on; startRound(true); requestLock(); });
   $('res-load').addEventListener('click', () => { clearZombieMode(); G.mode = 'breach'; G.state = 'menu'; G.phase = 'none'; enemies.forEach(e => enemyGroup.remove(e.model)); enemies.length = 0; showScreen('brief'); buildMap(); buildWorld(); mapDirty = true; });
   flkLoad(); $('menu').classList.add('on'); showScreen('brief');
-  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 64 };
+  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 65 };
 const BUILD_LABEL = BUILD.ver + '-' + BUILD.stage + '.' + BUILD.n;
 (function () { const t = document.createElement('div'); t.id = 'buildtag'; t.textContent = 'v' + BUILD_LABEL; document.body.appendChild(t); const v = $('verline'); if (v) v.textContent = 'v' + BUILD_LABEL + '  //  ' + BUILD.stage.toUpperCase() + ' STAGE'; })();
 window.updRetPrev = updRetPrev;
@@ -6748,7 +6778,7 @@ function updRetPrev() {
 window.addEventListener('resize', updRetPrev);
 
 function refreshWeaponOpts() {
-  opts('o-pri', Object.values(WEAPONS).filter(w => w.slot === 0 && (!w.secret || Save.egg)).map(w => ({ key: w.id, name: w.name, desc: w.desc, stat: w.stat, lock: Prog.lock('wpn', w.id) })), () => loadout.pri, k => loadout.pri = k);
+  opts('o-pri', Object.values(WEAPONS).filter(w => w.slot === 0 && (!w.secret || Prog.egg())).map(w => ({ key: w.id, name: w.name, desc: w.desc, stat: w.stat, lock: Prog.lock('wpn', w.id) })), () => loadout.pri, k => loadout.pri = k);
   opts('o-sec', Object.values(WEAPONS).filter(w => w.slot === 1 && !w.dino).map(w => ({ key: w.id, name: w.name, desc: w.desc, stat: w.stat, lock: Prog.lock('wpn', w.id) })), () => loadout.sec, k => loadout.sec = k);
   updateKitUI();
 }
@@ -6758,7 +6788,7 @@ function wgStats(w) {
   return { dmg, dps, rpm: w.rpm, acc: 1 / (w.spread || 0.01), rec: 1 / (((w.rv || 0.005) + (w.rh || 0.003)) || 0.01), mag: w.mag, reload: w.reload, spd: wMove(w), stk: Math.ceil(100 / Math.max(1, w.dmg * (pel > 1 ? Math.min(pel, 4) : 1))) };
 }
 function wgRender() {
-  const all = Object.values(WEAPONS).filter(w => (!w.secret || Save.egg) && w.slot < 2 && !w.dino || w.id === 'gl' || w.id === 'msl' || w.id === 'at4' || w.id === 'whisper');
+  const all = Object.values(WEAPONS).filter(w => (!w.secret || Prog.egg()) && w.slot < 2 && !w.dino || w.id === 'gl' || w.id === 'msl' || w.id === 'at4' || w.id === 'whisper');
   const list = all.filter(w => w.slot < 2).map(w => ({ w, st: wgStats(w), cls: WPN_CLASS[w.id] || 'Other', lv: Prog.lock('wpn', w.id) || UNLOCK_LV.wpn[w.id] || 1 }));
   const mx = k => Math.max.apply(null, list.map(x => x.st[k]));
   const M = { dmg: Math.min(mx('dmg'), 160), dps: mx('dps'), rpm: mx('rpm'), acc: mx('acc'), rec: mx('rec'), mag: Math.min(mx('mag'), 150) };
@@ -6821,14 +6851,18 @@ function syncSliders() {
       if (k !== 'fov' && performance.now() - last > 180) { last = performance.now(); initAudio(); if (k === 'amb') playAmb('creak', .8); else play2d('hitc', .9); }
     });
   });
+  { const dm = $('dev-msg'), dg = $('dev-go'), di = $('dev-code'); if (DEV.on && dm) dm.textContent = 'Dev mode is on: everything is unlocked.';
+    const go = async () => { if (!dg || DEV.on) return; dg.disabled = true; const r = await devRedeem(di.value); di.value = ''; dg.disabled = false;
+      if (r === 'ok') { dm.textContent = 'Dev mode on. +25000 credits. Reloading...'; setTimeout(() => location.reload(), 1200); } else dm.textContent = r; };
+    if (dg) dg.addEventListener('click', go); if (di) di.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); }); if (di) di.addEventListener('keyup', e => e.stopPropagation()); }
   const fb = $('r-fps'); if (fb) fb.addEventListener('click', () => { loadout.fps = loadout.fps === false; syncSliders(); saveCfg(); });
   const m = $('r-mute'); if (m) m.addEventListener('click', () => { loadout.mute = !loadout.mute; syncSliders(); saveCfg(); initAudio(); applyVol(); });
   syncSliders();
 })();
-window.__game = { castRay, damageEnemy, fireFlame, OPERATORS, resetPlayer, tryFire, pickupIntel, endRound, FPSP, fpsTick, lootRoll, Store, RAR, sellPrice, startDM, updateDM, DM, lineClear, ammoOnImpact, updateBurns, traceBullet, perkFx, perkOf, PERKS, spProf, spreadDir, updatePerks, hurtPlayer, shellFx, shellOf, SHELLS, UNLOCK_LV, wgOpen, wgRender, wMove, peekGate, aimNear, shootMines, addMine, buildGunModel, rayVsEnemy, castRay, setFov, fovBase, toggleLaser, updateLaser, LZ, ammoFx, AMMO, laserOwned, circleGuard, applyVol, loadout, playAmb, vK, mines, placeMine, finishMine, nearMiss, bulletScare, duelMineSpot, aLayMine, rollPlan, DUEL, duLean, HC, hushCam, setStance, DA, toggleDrone, drone, RINGS, enemies, Store, LOOT, RAR, lootRoll, lootTex, vmMats, playerBody, drawSilhouette, WEAPONS, switchWeapon, duelGadget, decoys, dBars, DUEL_MAP, DM_MAP, nearestFree, keys, OPERATORS, DM, smokes, spawnSmoke, smokeBlocks, startDM, startDuel, ETYPES, makeEnemy, scaledDiff, updatePunish, DFN, DUEL, HAB, habLoad, habSave, habSample, FL, GLASSF, breakGlass, glassCell, traceBullet, damageWall, breakableNear, endRound, damageEnemy, hurtPlayer, mines, noiseEvent, floorKind, FL, EV, switchFloor, damageBoard, allEnemies, BOARDS, STAIRS, holeNear, BIND, KB, kbAssign, kbReset, kn, openHelp, closeHelp, mouse, T, toggleFullscreen, toggleDrone, G, P, enemies, fires, drone, loadout, startRound, endPrep, grid, tick: frame, ZW, supplies, startZombies, Store, FX, OBJV, OPERATORS, useAbility, bees, nades, mines, Prog, Save, ACHS, collidesY, nests, gases, DEF, tryClimb, EGG, ROSTER, RUNS, STAIR_L, STAIR_N, runCell, stairInfo, ROOMS, keys, drone, traceBullet, GLASSF, toggleDrone, Prog, EV, collidesY, FLK, HB, REINF_N: () => REINF_N };
+window.__game = { devRedeem, DEV, Prog, WEAPONS, UNLOCK_LV, castRay, damageEnemy, fireFlame, OPERATORS, resetPlayer, tryFire, pickupIntel, endRound, FPSP, fpsTick, lootRoll, Store, RAR, sellPrice, startDM, updateDM, DM, lineClear, ammoOnImpact, updateBurns, traceBullet, perkFx, perkOf, PERKS, spProf, spreadDir, updatePerks, hurtPlayer, shellFx, shellOf, SHELLS, UNLOCK_LV, wgOpen, wgRender, wMove, peekGate, aimNear, shootMines, addMine, buildGunModel, rayVsEnemy, castRay, setFov, fovBase, toggleLaser, updateLaser, LZ, ammoFx, AMMO, laserOwned, circleGuard, applyVol, loadout, playAmb, vK, mines, placeMine, finishMine, nearMiss, bulletScare, duelMineSpot, aLayMine, rollPlan, DUEL, duLean, HC, hushCam, setStance, DA, toggleDrone, drone, RINGS, enemies, Store, LOOT, RAR, lootRoll, lootTex, vmMats, playerBody, drawSilhouette, WEAPONS, switchWeapon, duelGadget, decoys, dBars, DUEL_MAP, DM_MAP, nearestFree, keys, OPERATORS, DM, smokes, spawnSmoke, smokeBlocks, startDM, startDuel, ETYPES, makeEnemy, scaledDiff, updatePunish, DFN, DUEL, HAB, habLoad, habSave, habSample, FL, GLASSF, breakGlass, glassCell, traceBullet, damageWall, breakableNear, endRound, damageEnemy, hurtPlayer, mines, noiseEvent, floorKind, FL, EV, switchFloor, damageBoard, allEnemies, BOARDS, STAIRS, holeNear, BIND, KB, kbAssign, kbReset, kn, openHelp, closeHelp, mouse, T, toggleFullscreen, toggleDrone, G, P, enemies, fires, drone, loadout, startRound, endPrep, grid, tick: frame, ZW, supplies, startZombies, Store, FX, OBJV, OPERATORS, useAbility, bees, nades, mines, Prog, Save, ACHS, collidesY, nests, gases, DEF, tryClimb, EGG, ROSTER, RUNS, STAIR_L, STAIR_N, runCell, stairInfo, ROOMS, keys, drone, traceBullet, GLASSF, toggleDrone, Prog, EV, collidesY, FLK, HB, REINF_N: () => REINF_N };
   requestAnimationFrame(frame);
 }
-boot();
+Promise.resolve(devBootP).catch(() => { }).then(boot);
 </script>
 
 </body></html>
