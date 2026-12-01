@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%2310161c'/%3E%3Cpath%20d='M52%2022V12H12v40h40V42'%20fill='none'%20stroke='%239fb0bf'%20stroke-width='6'/%3E%3Cpath%20d='M63%2032H36'%20stroke='%23ff9a3a'%20stroke-width='6'/%3E%3Crect%20x='21'%20y='21'%20width='16'%20height='22'%20fill='%23ff9a3a'/%3E%3C/svg%3E">
 <title>Breach Protocol</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap">
@@ -469,7 +469,18 @@ kbd { font: 400 12px var(--f-mono); color: var(--accent); background: var(--pane
 #scopeov.sk-thermal { backdrop-filter: grayscale(1) sepia(1) hue-rotate(-35deg) saturate(4.5) contrast(1.25); }
 #scopeov.sk-noir { backdrop-filter: grayscale(1) contrast(1.25); }
 #scopeov.sk-gilded::after { content: ""; position: absolute; left: 50%; top: 50%; width: 66vmin; height: 66vmin; margin: -33vmin 0 0 -33vmin; border-radius: 50%; border: 4px solid #e6bc3a; box-shadow: 0 0 18px rgba(230,188,58,.45), inset 0 0 12px rgba(230,188,58,.35); }
+#loading{position:fixed;inset:0;z-index:100000;background:#0a0e13;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#cfd8e0;transition:opacity .5s ease;font-family:inherit}
+#loading.done{opacity:0;pointer-events:none}
+#loading svg{width:84px;height:84px;animation:ldp 1.6s ease-in-out infinite}
+@keyframes ldp{0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 #ff9a3a00)}50%{transform:scale(1.06);filter:drop-shadow(0 0 14px #ff9a3a88)}}
+#loading h1{margin:0;font-size:26px;letter-spacing:.42em;font-weight:700;color:#e8eef3;padding-left:.42em}
+#loading .bar{width:min(320px,70vw);height:4px;background:#1b232c;overflow:hidden;position:relative}
+#loading .bar i{position:absolute;top:0;bottom:0;width:38%;background:#ff9a3a;animation:ldb 1.2s ease-in-out infinite}
+@keyframes ldb{0%{left:-40%}100%{left:100%}}
+#loading p{margin:0;font-size:13px;letter-spacing:.08em;color:#8a98a6;text-align:center;max-width:70vw;min-height:1.4em}
 </style>
+<div id="loading"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#10161c"/><path d="M52 22V12H12v40h40V42" fill="none" stroke="#9fb0bf" stroke-width="6"/><path d="M63 32H36" stroke="#ff9a3a" stroke-width="6"/><rect x="21" y="21" width="16" height="22" fill="#ff9a3a"/></svg><h1>BREACH PROTOCOL</h1><div class="bar"><i></i></div><p id="ld-msg"></p></div>
+<script>(function(){var T=['Walls break. Doors are optional.','Defenders share what they hear. Move quietly.','Press M to mute, - and = to change your field of view.','Smoke the sniper never needs to be seen.','Peek. Do not walk into a crosshair.','Spare crate duplicates sell for credits.','Your save can move between computers: Options, Transfer your save.'];var m=document.getElementById('ld-msg');if(m)m.textContent=T[Math.floor(Math.random()*T.length)];})();</script>
 <div id="stage"></div>
 <canvas id="markers"></canvas>
 <div id="camfeed"><span>CAM 01 // LIVE</span></div>
@@ -641,10 +652,25 @@ kbd { font: 400 12px var(--f-mono); color: var(--accent); background: var(--pane
         <div class="card">
           <h2>Display and sound</h2>
           <div class="row"><label>Field of view<b id="v-fov"></b></label><input type="range" class="rng" id="r-fov" min="60" max="110" step="1"><p class="note" style="margin:4px 0 0">In a match, press - and = to change it.</p></div>
+          <div class="row"><label>Mouse sensitivity<b id="v-sens"></b></label><input type="range" class="rng" id="r-sens" min="20" max="300" step="5"><p class="note" style="margin:4px 0 0">100% is the default. It scales on top of the lower sensitivity used when aiming down sights.</p></div>
           <div class="row"><label>Master volume<b id="v-vol"></b></label><input type="range" class="rng" id="r-vol" min="0" max="100" step="1"></div>
           <div class="row"><label>Effects<b id="v-sfx"></b></label><input type="range" class="rng" id="r-sfx" min="0" max="100" step="1"></div>
           <div class="row"><label>Ambience<b id="v-amb"></b></label><input type="range" class="rng" id="r-amb" min="0" max="100" step="1"></div>
           <div class="actions" style="margin:0"><button type="button" class="btn small ghost" id="r-mute">Mute: off</button> <button type="button" class="btn small ghost" id="r-fps">FPS counter: on</button></div><p class="note" style="margin:6px 0 0">Press M in a match or the menu to mute.</p>
+        </div>
+        <div class="card" id="card-secrets">
+          <h2>Secrets recap</h2>
+          <details><summary style="cursor:pointer">Show how to find the hidden unlock (spoilers)</summary>
+          <p class="note" style="margin:8px 0 0"><b>The Wyvern signal hunt.</b> It is only available in <b>Breach</b> and <b>Defuse</b> rounds.</p>
+          <ol class="note" style="margin:6px 0 0 18px;padding:0">
+            <li>Each round, three hidden signal relays are placed behind plain grey steel service plates bolted to the ground floor walls (three of six possible spots, so they change from round to round).</li>
+            <li>Stand within about 3 m of an intact plate and you can hear a very faint electrical tick.</li>
+            <li>Blow the plate off with any real explosion in front of it: C4, a frag, a launcher or the Breacher. Bullets do nothing.</li>
+            <li>The relay behind it blinks a blue LED and clicks faster the closer you get (audible within about 7 m). Walk to within 1.5 m to take the signal. The kill feed counts them (1/3, 2/3, 3/3).</li>
+            <li>After all three signals you must still <b>win the round</b>. Winning unlocks the <b>AT-4 Wyvern</b> missile launcher for your primary slot, plus the Wyvern achievement. It is stored in your save, so it also moves with your save code.</li>
+          </ol>
+          <p class="note" style="margin:8px 0 0">There are no other hidden unlocks at the moment. The tester code in the Tester card is separate and is only for testing builds.</p>
+          </details>
         </div>
         <div class="card" id="card-transfer">
           <h2>Transfer your save</h2>
@@ -717,7 +743,7 @@ kbd { font: 400 12px var(--f-mono); color: var(--accent); background: var(--pane
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+<script type="text/plain" id="game-src">
 'use strict';
 /* ============================================================
    BREACH PROTOCOL - core: constants, map, grid collision, raycast, pathfinding
@@ -1546,9 +1572,17 @@ Object.assign(SFX, {
   radio: d => { noiseBurst(d, .5, .13, 3500, 800); tone(d, 1180, 1180, .08, .08, 'square', .5); tone(d, 1480, 1480, .08, .08, 'square', .62); noiseBurst(d, .25, .1, 3000, 900, .75); },
   bell: d => { tone(d, 520, 515, 2.4, .08, 'sine'); tone(d, 1040, 1030, 1.6, .04, 'sine'); }
 });
-function play2d(name, vol, cut) { if (!AC || !SFX[name]) return; SFX[name](outChain(vol === undefined ? 1 : vol, 0, cut, WETSFX[name] ? envWet() : 0.03)); }
+/* voice limiter: a firefight used to spawn hundreds of audio nodes a second, which choked the audio thread (sound cut out) and the garbage collector (frame spike) */
+const VOICE = { t: [], last: {} };
+function voiceOK(name, world) {
+  const now = AC.currentTime, t = VOICE.t; while (t.length && now - t[0] > 0.25) t.shift();
+  if (t.length >= (world ? 14 : 26)) return false;
+  if (world) { const l = VOICE.last[name]; if (l !== undefined && now - l < 0.04) return false; VOICE.last[name] = now; }
+  t.push(now); return true;
+}
+function play2d(name, vol, cut) { if (!AC || !SFX[name] || !voiceOK(name, false)) return; SFX[name](outChain(vol === undefined ? 1 : vol, 0, cut, WETSFX[name] ? envWet() : 0.03)); }
 function playAt(name, x, y, z, vol, ref) {
-  if (!AC || !SFX[name]) return;
+  if (!AC || !SFX[name] || !voiceOK(name, true)) return;
   const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz, y - camera.position.y);
   let gain = (vol === undefined ? 1 : vol) / (1 + d * 0.085); if (gain < 0.01) return;
   const yaw = camera.rotation.y, rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -1996,7 +2030,7 @@ function vmUpdate(dt) {
 
 /* ---------- input ---------- */
 function lookDelta(dx, dy) {
-  const sens = 0.0022 * (curDef() ? lerp(1, scopeMode() ? 0.38 * zoomF() / 0.62 : 0.62, P.ads) : 1);
+  const sens = 0.0022 * ((loadout.sens || 100) / 100) * (curDef() ? lerp(1, scopeMode() ? 0.38 * zoomF() / 0.62 : 0.62, P.ads) : 1);
   P.yaw -= dx * sens; P.pitch -= dy * sens; P.pitch = clamp(P.pitch, -1.5, 1.5);
   P.swayX = clamp(P.swayX + dx * 0.4, -30, 30); P.swayY = clamp(P.swayY + dy * 0.4, -30, 30);
 }
@@ -2446,7 +2480,7 @@ function detonateNade(n) {
       if (!e.alive) continue;
       const d = Math.hypot(e.x - n.x, e.z - n.z); if (d > 15 || !hasLOS(n.x, n.y + 0.3, n.z, e.x, 1.4, e.z)) continue;
       const facing = Math.cos(angDiff(Math.atan2(-(n.x - e.x), -(n.z - e.z)), e.yaw));
-      e.flashT = Math.max(e.flashT, (5.2 - d * 0.22) * (facing > -0.2 ? 1 : 0.45)); e.state = 'blind'; e.path = null;
+      e.flashT = Math.max(e.flashT, (5.2 - d * 0.22) * (facing > -0.2 ? 1 : 0.45) * (e.role === 'duel' ? 0.4 : 1)); e.state = 'blind'; e.path = null;
     }
     if (P.alive && hasLOS(n.x, n.y + 0.3, n.z, P.x, camera.position.y, P.z)) {
       const d = Math.hypot(P.x - n.x, P.z - n.z);
@@ -2498,14 +2532,14 @@ const SPAWN_SPOTS = [
 const enemyGroup = new THREE.Group(); scene.add(enemyGroup);
 /* Defender archetypes */
 const ETYPES = {
-  std:      { id: 'std', name: 'Defender', tag: 'DEF', col: '#ff4a3a', accent: 0xd2552b, visor: 0xff7a3a, scale: 1, hp: 1, take: 1, dmg: 1, speed: 1, acc: 1, errBase: 0.04, errDist: 0.0024, sight: 44, hear: 1, react: 1,
+  std:      { id: 'std', name: 'Defender', tag: 'DEF', col: '#ff4a3a', accent: 0xd2552b, visor: 0xff7a3a, scale: 1, hp: 1.7, take: 1, dmg: 1, speed: 1, acc: 1, errBase: 0.04, errDist: 0.0024, sight: 44, hear: 1, react: 1,
               burst: [3, 5], pause: [0.6, 1.3], shotInt: 0.105, strafe: [-1, 0, 1, 1, -1], strafeT: [0.7, 1.9], strafeSpd: 1.7, adv: 16, back: 4, advSpd: 2.4, laser: false, gunLen: 1, tracer: 0xff9a5a, nade: 'frag' },
   rusher:   { id: 'rusher', name: 'Rusher', tag: 'RSH', col: '#ff7a1a', accent: 0xe02222, visor: 0xff2a2a, scale: 1.04, hp: 0.9, take: 1, dmg: 0.7, speed: 1.35, acc: 0.8, errBase: 0.05, errDist: 0.003, sight: 36, hear: 1.45, react: 0.7,
               burst: [4, 7], pause: [0.25, 0.6], shotInt: 0.09, strafe: [-1, 1, 0, 1, -1], strafeT: [0.5, 1.2], strafeSpd: 2.1, adv: 4.5, back: 1.8, advSpd: 4.4, laser: false, gunLen: 0.7, tracer: 0xff5a3a, nade: 'flash' },
   marksman: { id: 'marksman', name: 'Marksman', tag: 'MRK', col: '#6dff9a', accent: 0x2fa85a, visor: 0x6dff9a, scale: 1, hp: 0.85, take: 1, dmg: 2.4, speed: 0.85, acc: 1.15, errBase: 0.01, errDist: 0.0006, sight: 70, hear: 0.9, react: 1.3,
               burst: [1, 1], pause: [1.5, 2.3], shotInt: 0.2, strafe: [0, 0, 0, 1, -1], strafeT: [1.2, 2.6], strafeSpd: 1.2, adv: 36, back: 13, advSpd: 2, laser: true, gunLen: 1.5, tracer: 0xb4ffd0, nade: null },
-  dasher:   { id: 'dasher', name: 'Dasher', tag: 'DSH', col: '#66b5ff', accent: 0x3a8dff, visor: 0x66b5ff, scale: 0.9, hp: 0.75, take: 0.62, dmg: 0.7, speed: 1.7, acc: 0.85, errBase: 0.05, errDist: 0.003, sight: 38, hear: 1.1, react: 0.8,
-              burst: [2, 3], pause: [0.5, 1.0], shotInt: 0.1, strafe: [-1, 1, -1, 1, 0], strafeT: [0.3, 0.8], strafeSpd: 3.2, adv: 11, back: 3, advSpd: 3.4, laser: false, gunLen: 0.85, tracer: 0x8fd0ff, nade: null },
+  dasher:   { id: 'dasher', name: 'Dasher', tag: 'DSH', col: '#66b5ff', accent: 0x3a8dff, visor: 0x66b5ff, scale: 0.9, hp: 0.75, take: 1, dmg: 0.7, speed: 1.7, acc: 0.85, errBase: 0.05, errDist: 0.003, sight: 38, hear: 1.1, react: 0.8, shotgun: true,
+              burst: [1, 2], pause: [0.9, 1.7], shotInt: 0.6, strafe: [-1, 1, -1, 1, 0], strafeT: [0.3, 0.8], strafeSpd: 3.2, adv: 11, back: 3, advSpd: 3.4, laser: false, gunLen: 0.85, tracer: 0x8fd0ff, nade: null },
   shield:   { id: 'shield', name: 'Shield', tag: 'SHD', col: '#c8d2dc', accent: 0x8892a0, visor: 0x9ad0ff, scale: 1.05, hp: 1.2, take: 1, dmg: 0.9, speed: 0.78, acc: 0.9, errBase: 0.04, errDist: 0.0026, sight: 30, hear: 1, react: 1, shield: true,
               burst: [3, 4], pause: [0.5, 1.0], shotInt: 0.11, strafe: [0, 0, 0, 1, -1], strafeT: [1, 2], strafeSpd: 1.1, adv: 6, back: 1.5, advSpd: 2.2, laser: false, gunLen: 0.8, tracer: 0xc8e0ff, nade: null },
   grenadier:{ id: 'grenadier', name: 'Grenadier', tag: 'GRN', col: '#ffb02e', accent: 0x9a6a14, visor: 0xffb02e, scale: 1, hp: 0.95, take: 1, dmg: 0.9, speed: 0.95, acc: 0.95, errBase: 0.045, errDist: 0.0026, sight: 40, hear: 1.1, react: 1, nadeN: 3,
@@ -2579,7 +2613,7 @@ function makeEnemy(i, tid, x, z, guard, hpBonus) {
     nades: tp.nade ? (tp.nadeN || 1) + (loadout.dif === 2 ? 1 : 0) : 0, nadeT: rnd(3, 7)
   };
   e.hu = { rt: rnd(0.8, 1.5), nerve: rnd(0.15, 1), steady: rnd(0.78, 1.25), cur: rnd(0.3, 1) };   // personality: reaction speed, composure, aim steadiness, curiosity
-  e.mag = tp.id === 'marksman' ? rndi(7, 10) : tp.shield ? rndi(12, 16) : rndi(20, 30); e.magMax = e.mag; e.reloadT = 0; e.coverT = 0; e.peekT = rnd(3, 8); e.lockT = 0; e.wary = 0; e.flinch = 0; e.listenT = rnd(2.5, 6); e.lstn = 0;
+  e.mag = tp.id === 'dasher' ? rndi(5, 7) : tp.id === 'marksman' ? rndi(7, 10) : tp.shield ? rndi(12, 16) : rndi(20, 30); e.magMax = e.mag; e.reloadT = 0; e.coverT = 0; e.peekT = rnd(3, 8); e.lockT = 0; e.wary = 0; e.flinch = 0; e.listenT = rnd(2.5, 6); e.lstn = 0;
   if (tp.shield) { const pl = new THREE.Mesh(boxGeo(0.95, 1.25, 0.07), shieldMat); pl.position.set(0, 1.05, -0.6); e.model.add(pl); const sl = new THREE.Mesh(boxGeo(0.6, 0.1, 0.08), tp.visorMat); sl.position.set(0, 1.5, -0.6); e.model.add(sl); }
   e.model.position.set(x, 0, z); e.model.rotation.y = yaw; return e;
 }
@@ -2773,6 +2807,18 @@ function enemyShoot(e) {
   if (e.hu && e.role !== 'duel') err *= (1 + Math.max(0, 1 - (e.lockT || 0) / 1.1) * 0.9) * (e.flinch > 0 ? 1.6 : 1) * (e.wary > 0 ? 1.15 : 1) / e.hu.steady;   // first shots at a new target are sloppy, and getting hit shakes the aim
   dx += rnd(-err, err); dy += rnd(-err * .6, err * .6); dz += rnd(-err, err);
   const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+  if (tp.shotgun) {   // a cheap sawn-off: a wide cone of weak pellets that is only dangerous up close
+    const fall = clamp(1.25 - d / 16, 0.12, 1); let got = 0;
+    for (let i = 0; i < 6; i++) {
+      let px = dx + rnd(-0.085, 0.085) - dx * 0, py = dy + rnd(-0.06, 0.06), pz = dz + rnd(-0.085, 0.085); const pl = Math.hypot(px, py, pz); px /= pl; py /= pl; pz /= pl;
+      const rr = traceBullet(ox, oy, oz, px, py, pz, dmgOut * 0.4 * fall, 60, false, e);
+      if (i < 2) addTracer(ox, oy, oz, ox + px * rr.t, oy + py * rr.t, oz + pz * rr.t, tp.tracer);
+      if (rr.player) { got++; hurtPlayer(dmgOut * 0.4 * fall, e.x, e.z); }
+    }
+    addMuzzleSprite(ox + dx * 0.3, oy, oz + dz * 0.3); playAt('enemy', e.x, 1.4, e.z, 1); ringAdd(e.x, e.z, 'shot');
+    if (e.hu && e.role !== 'duel') { e.mag--; if (e.mag <= 0) startEnemyReload(e); }
+    e.model.userData.recoil = 0.2; return;
+  }
   const r = traceBullet(ox, oy, oz, dx, dy, dz, dmgOut, 120, false, e);
   addTracer(ox, oy, oz, ox + dx * r.t, oy + dy * r.t, oz + dz * r.t, tp.tracer);
   addMuzzleSprite(ox + dx * 0.3, oy, oz + dz * 0.3);
@@ -3891,6 +3937,8 @@ const Prog = {
     if (OPERATORS[loadout.op].hsXp && heads > 0) add('Sniper headshot bonus x' + heads, heads * OPERATORS[loadout.op].hsXp);
     if (!zm && Prog.contract && Prog.contract.ok({ heads, taken, time, win, shots, acc, kills, walls, kit: (Save.inv.medkit || 0) < (Prog.kit0 || 0) })) add('Contract: ' + Prog.contract.text, 45);
     let base = rows.reduce((s, r) => s + r[1], 0);
+    const MM = ({ defend: 2.4, breach: 1, defuse: 1, dm: 0.75, duel: 0.4 })[G.mode];   // payout per mode: defend pays most, duel least
+    if (!zm && MM && MM !== 1 && base > 0) { const mb = Math.round(base * (MM - 1)); rows.push([({ defend: 'Defend payout x2.4', dm: 'Deathmatch payout x0.75', duel: 'Duel payout x0.4' })[G.mode], mb]); base += mb; }
     const bonus = Math.round(base * (mult - 1)); if (bonus !== 0) rows.push(['Difficulty x' + mult, bonus]);
     let total = base + bonus;
     if (!win && !zm && total > 0) { const pen = Math.round(Math.min(total * 0.3, 40)); if (pen > 0) { rows.push(['Death penalty', -pen]); total -= pen; } }
@@ -3955,7 +4003,7 @@ const Prog = {
 };
 loadData(); devBootP = devBoot();
 ['ret', 'col', 'lens', 'scope', 'lean', 'melee'].forEach(k => { if (Save.cfg[k]) loadout[k] = Save.cfg[k]; });
-loadout.fps = true; ['fov', 'vol', 'sfx', 'amb', 'mute', 'fps'].forEach(k => { if (Save.cfg[k] !== undefined) loadout[k] = Save.cfg[k]; });
+loadout.fps = true; ['fov', 'vol', 'sfx', 'amb', 'mute', 'fps', 'sens'].forEach(k => { if (Save.cfg[k] !== undefined) loadout[k] = Save.cfg[k]; });
 (function restoreLoadout() {   // operator, weapons, gadget, difficulty and mode come back from the cookie too
   const c = Save.cfg || {}, okMode = ['breach', 'defuse', 'zombies', 'defend', 'duel', 'deathmatch'];
   if (Number.isInteger(c.op) && OPERATORS[c.op]) loadout.op = c.op;
@@ -3967,7 +4015,7 @@ loadout.fps = true; ['fov', 'vol', 'sfx', 'amb', 'mute', 'fps'].forEach(k => { i
   if (typeof c.auto === 'boolean') loadout.auto = c.auto;
 })();
 const RET_COL = { red: '#ff3a2a', green: '#3dff7a', cyan: '#3ad6ff', white: '#ffffff', amber: '#ffb52e' };
-function saveCfg() { ['ret', 'col', 'lens', 'scope', 'lean', 'melee', 'op', 'pri', 'sec', 'gad', 'dif', 'mode', 'auto', 'fov', 'vol', 'sfx', 'amb', 'mute', 'fps'].forEach(k => Save.cfg[k] = loadout[k]); saveData(); }
+function saveCfg() { ['ret', 'col', 'lens', 'scope', 'lean', 'melee', 'op', 'pri', 'sec', 'gad', 'dif', 'mode', 'auto', 'fov', 'vol', 'sfx', 'amb', 'mute', 'fps', 'sens'].forEach(k => Save.cfg[k] = loadout[k]); saveData(); }
 /* ============================================================
    Secret: three of six wall panels hide a signal relay. A panel looks like part of the
    wall and only comes off when something explodes next to it. Collect all three relays in
@@ -5401,8 +5449,8 @@ const DUEL_SP = [[[8, 7], [27, 18]]];   // [cell A, cell B] spawn pairs, opposit
 const DUEL_CTRL = [[14, 9], [21, 16], [14, 16], [21, 9], [17, 10], [18, 15], [12, 12], [23, 13], [15, 12], [20, 13], [16, 17], [19, 8], [13, 11], [22, 14]];
 
 ETYPES.duelist = {
-  id: 'duelist', name: 'Duelist', tag: 'DUEL', col: '#ffd23a', accent: 0xc89b1e, visor: 0xffd23a, scale: 1, hp: 1, take: 1, dmg: 1.1, speed: 1.12, acc: 1.25,
-  errBase: 0.018, errDist: 0.0011, sight: 90, hear: 1.7, react: 0.6, burst: [2, 4], pause: [0.3, 0.7], shotInt: 0.09,
+  id: 'duelist', name: 'Duelist', tag: 'DUEL', col: '#ffd23a', accent: 0xc89b1e, visor: 0xffd23a, scale: 1, hp: 1.35, take: 1, dmg: 1.2, speed: 1.2, acc: 1.5,
+  errBase: 0.012, errDist: 0.0008, sight: 90, hear: 1.7, react: 0.45, burst: [2, 4], pause: [0.3, 0.7], shotInt: 0.09,
   strafe: [-1, 1, -1, 1, 0], strafeT: [0.3, 0.7], strafeSpd: 2.6, adv: 14, back: 4, advSpd: 3.3, laser: false, gunLen: 1, tracer: 0xffd23a, nade: 'flash'
 };
 ETYPES.duelist.accentMat = new THREE.MeshLambertMaterial({ color: ETYPES.duelist.accent });
@@ -5454,7 +5502,7 @@ function duelNewRound() {
   enemies.forEach(e => enemyGroup.remove(e.model)); enemies.length = 0;
   const dif = loadout.dif, ex = cellCenter(es[0]), ez = cellCenter(es[1]);
   const e = makeEnemy(0, 'duelist', ex, ez, false, 0);
-  e.hp = e.maxHp = Math.round(P.maxHp * [0.85, 1, 1.15][dif]); e.nades = dif === 0 ? 1 : 2; e.frags = dif === 0 ? 0 : 1; e.mines = 2; e.lo = 0;
+  e.hp = e.maxHp = Math.round(P.maxHp * [1.1, 1.35, 1.6][dif]); e.nades = dif === 0 ? 1 : 2; e.frags = dif === 0 ? 0 : 1; e.mines = 2; e.lo = 0;
   e.yaw = e.hy = Math.atan2(-(36 - ex), -(26 - ez)); e.model.rotation.y = e.yaw;
   e.dT = 0.5; e.dMode = 'peek'; e.cs = { moving: false, t: 0.3, dir: 1 }; e.quiet = false;
   e.bb = { dt: 0, t: 0, cd: {}, heard: null, act: '', pick: '', pickT: 0, contactT: -1, contactZone: 0, tactic: 'patrol', flashFollow: 0, flashSpot: null, goal: null, spot: null };
@@ -5848,7 +5896,7 @@ function aFlash(e, b) {      // throw a flashbang where you are and then push in
 }
 function aFlashLast(e, b) { e.nades--; throwEnemyNade(e, e.lastSeen.x, e.lastSeen.z); b.flashFollow = 2.4; b.flashSpot = { x: e.lastSeen.x, z: e.lastSeen.z }; b.tactic = 'flash'; return BT_OK; }
 function aFlashPush(e, b, dt) {
-  if (b.flashFollow > 1.1) { duLook(e, dt, b.toP); return BT_RUN; }       // let it pop first
+  if (b.flashFollow > 1.1) { dartCombat(e, dt, b.sees, b.dp, b.toP); b.tactic = 'cover'; return BT_RUN; }       // let it pop first, but keep moving and fighting instead of standing in the open
   duGo(e, b.flashSpot.x, b.flashSpot.z, 4.6 * e.tp.speed, dt, false); b.tactic = 'flash'; return BT_RUN;
 }
 function aCutoff(e, b, dt) {   // lost you: go where you were heading, not where you were
@@ -6125,7 +6173,7 @@ function startRound(skip) {
   PLAYER_SPAWN = PLAYER_SPAWNS[Math.floor(Math.random() * PLAYER_SPAWNS.length)];
   resetPlayer(PLAYER_SPAWN);
   P.cx = P.x; P.cz = P.z;
-  G.state = 'play'; G.phase = 'action'; G.paused = false; G.tMax = 300; G.timer = G.tMax; G.holdT = 0; stats.rounds++;
+  G.state = 'play'; G.phase = 'action'; G.paused = false; G.tMax = G.mode === 'breach' ? 450 : 420; G.timer = G.tMax; G.holdT = 0; stats.rounds++;
   G.night = Math.random() < 0.25; applyLighting(); CAMP.t = 0; CAMP.push = 0;
   mouse.l = mouse.r = false;
   hideMenu(); $('drone').classList.remove('on'); precompile();
@@ -6643,12 +6691,13 @@ function fpsTick(ts) {
     FPSP.hist.push(Math.min(100, FPSP.fps)); FPSP.msHist.push(Math.min(200, FPSP.ms)); if (FPSP.hist.length > 74) { FPSP.hist.shift(); FPSP.msHist.shift(); } fpsDraw();
   }
 }
-let menuSkip = false, mmT = 0, hudT = 0;
+let menuSkip = false, mmT = 0, hudT = 0, acT = 0;
 function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
 function setTxt(el, v) { if (el._t !== v) { el._t = v; el.textContent = v; } }
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.max(0.001, Math.min(0.05, (ts - lastTime) / 1000 || 0.016)); perfFrame((ts - lastTime) || 16); lastTime = ts; fpsTick(ts); followLamps(dt);
+  if (AC && AC.state !== 'running' && ts - acT > 1000) { acT = ts; try { AC.resume().catch(() => { }); } catch (er) { } }
   if ($('menu').classList.contains('on') && document.pointerLockElement) document.exitPointerLock();
   if (G.state === 'menu') { // idle camera orbit behind the menu
     const t = ts / 1000; camera.position.set(36 + Math.cos(t * 0.1) * 36, 15, 26 + Math.sin(t * 0.1) * 28); camera.lookAt(36, 0, 26); camera.fov = 60; camera.updateProjectionMatrix();
@@ -6657,7 +6706,7 @@ function frame(ts) {
   }
   if (!G.paused && G.phase !== 'none') {
     if (G.phase === 'action') {
-      if (G.mode === 'zombies') { G.timer += dt; updateZombieWaves(dt); if (G.timer >= 300) endRound(true, 'Survived the full 5 minutes'); } else { G.timer -= dt; if (G.timer <= 0) { if (G.mode === 'duel') { const de = enemies[0], pf = P.hp / P.maxHp, ef = de ? de.hp / de.maxHp : 0; endRound(pf > ef, 'Round timer ran out'); } else endRound(G.mode === 'defend', G.mode === 'defend' ? 'Held out until time ran out' : 'Time expired'); } }
+      if (G.mode === 'zombies') { G.timer += dt; updateZombieWaves(dt); } else { G.timer -= dt; if (G.timer <= 0) { if (G.mode === 'duel') { const de = enemies[0], pf = P.hp / P.maxHp, ef = de ? de.hp / de.maxHp : 0; endRound(pf > ef, 'Round timer ran out'); } else endRound(G.mode === 'defend', G.mode === 'defend' ? 'Held out until time ran out' : 'Time expired'); } }
       if (drone.alive) updateDrone(dt); else drone.bat = Math.min(P.droneCap || P.op.droneT, drone.bat + dt * 0.4);
     }
     updatePunish(dt); updatePlayer(dt); unstick();
@@ -6800,7 +6849,7 @@ function boot() {
   $('res-skip').addEventListener('click', () => { initAudio(); G.lockOK = !TC.on; startRound(true); requestLock(); });
   $('res-load').addEventListener('click', () => { clearZombieMode(); G.mode = 'breach'; G.state = 'menu'; G.phase = 'none'; enemies.forEach(e => enemyGroup.remove(e.model)); enemies.length = 0; showScreen('brief'); buildMap(); buildWorld(); mapDirty = true; });
   flkLoad(); $('menu').classList.add('on'); showScreen('brief');
-  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 69 };
+  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 73 };
 const BUILD_LABEL = BUILD.ver + '-' + BUILD.stage + '.' + BUILD.n;
 (function () { const t = document.createElement('div'); t.id = 'buildtag'; t.textContent = 'v' + BUILD_LABEL; document.body.appendChild(t); const v = $('verline'); if (v) v.textContent = 'v' + BUILD_LABEL + '  //  ' + BUILD.stage.toUpperCase() + ' STAGE'; })();
 window.updRetPrev = updRetPrev;
@@ -6869,7 +6918,7 @@ function wgClose() { $('wgov').hidden = true; }
 })();
 window.syncSliders = syncSliders;
 function syncSliders() {
-  [['fov', 75, '\u00b0'], ['vol', 100, '%'], ['sfx', 100, '%'], ['amb', 100, '%']].forEach(([k, def, u]) => {
+  [['fov', 75, '\u00b0'], ['sens', 100, '%'], ['vol', 100, '%'], ['sfx', 100, '%'], ['amb', 100, '%']].forEach(([k, def, u]) => {
     const el = $('r-' + k), v = $('v-' + k), val = loadout[k] === undefined ? def : loadout[k]; if (el) el.value = val; if (v) v.textContent = val + u;
   });
   const m = $('r-mute'); if (m) m.textContent = 'Mute: ' + (loadout.mute ? 'ON' : 'off');
@@ -6878,11 +6927,11 @@ function syncSliders() {
 (function bindSliders() {
   updRetPrev();
   let last = 0;
-  [['fov', 75, '\u00b0'], ['vol', 100, '%'], ['sfx', 100, '%'], ['amb', 100, '%']].forEach(([k]) => {
+  [['fov', 75, '\u00b0'], ['sens', 100, '%'], ['vol', 100, '%'], ['sfx', 100, '%'], ['amb', 100, '%']].forEach(([k]) => {
     const el = $('r-' + k); if (!el) return;
     el.addEventListener('input', () => {
       loadout[k] = +el.value; syncSliders(); saveCfg(); applyVol();
-      if (k !== 'fov' && performance.now() - last > 180) { last = performance.now(); initAudio(); if (k === 'amb') playAmb('creak', .8); else play2d('hitc', .9); }
+      if (k !== 'fov' && k !== 'sens' && performance.now() - last > 180) { last = performance.now(); initAudio(); if (k === 'amb') playAmb('creak', .8); else play2d('hitc', .9); }
     });
   });
   { const dm = $('dev-msg'), dg = $('dev-go'), di = $('dev-code'); if (DEV.on && dm) dm.textContent = 'Dev mode is on: everything is unlocked.';
@@ -6903,8 +6952,18 @@ function syncSliders() {
 })();
 window.__game = { svExport, svImport, devRedeem, DEV, Prog, WEAPONS, UNLOCK_LV, castRay, damageEnemy, fireFlame, OPERATORS, resetPlayer, tryFire, pickupIntel, endRound, FPSP, fpsTick, lootRoll, Store, RAR, sellPrice, startDM, updateDM, DM, lineClear, ammoOnImpact, updateBurns, traceBullet, perkFx, perkOf, PERKS, spProf, spreadDir, updatePerks, hurtPlayer, shellFx, shellOf, SHELLS, UNLOCK_LV, wgOpen, wgRender, wMove, peekGate, aimNear, shootMines, addMine, buildGunModel, rayVsEnemy, castRay, setFov, fovBase, toggleLaser, updateLaser, LZ, ammoFx, AMMO, laserOwned, circleGuard, applyVol, loadout, playAmb, vK, mines, placeMine, finishMine, nearMiss, bulletScare, duelMineSpot, aLayMine, rollPlan, DUEL, duLean, HC, hushCam, setStance, DA, toggleDrone, drone, RINGS, enemies, Store, LOOT, RAR, lootRoll, lootTex, vmMats, playerBody, drawSilhouette, WEAPONS, switchWeapon, duelGadget, decoys, dBars, DUEL_MAP, DM_MAP, nearestFree, keys, OPERATORS, DM, smokes, spawnSmoke, smokeBlocks, startDM, startDuel, ETYPES, makeEnemy, scaledDiff, updatePunish, DFN, DUEL, HAB, habLoad, habSave, habSample, FL, GLASSF, breakGlass, glassCell, traceBullet, damageWall, breakableNear, endRound, damageEnemy, hurtPlayer, mines, noiseEvent, floorKind, FL, EV, switchFloor, damageBoard, allEnemies, BOARDS, STAIRS, holeNear, BIND, KB, kbAssign, kbReset, kn, openHelp, closeHelp, mouse, T, toggleFullscreen, toggleDrone, G, P, enemies, fires, drone, loadout, startRound, endPrep, grid, tick: frame, ZW, supplies, startZombies, Store, FX, OBJV, OPERATORS, useAbility, bees, nades, mines, Prog, Save, ACHS, collidesY, nests, gases, DEF, tryClimb, EGG, ROSTER, RUNS, STAIR_L, STAIR_N, runCell, stairInfo, ROOMS, keys, drone, traceBullet, GLASSF, toggleDrone, Prog, EV, collidesY, FLK, HB, REINF_N: () => REINF_N };
   requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(() => { window.__loaded = true; const l = document.getElementById('loading'); if (l) { l.classList.add('done'); setTimeout(() => l.remove(), 700); } }));
 }
 Promise.resolve(devBootP).catch(() => { }).then(boot);
+</script>
+<script>
+/* the game script is kept as text and started after the loading screen has had a chance to paint */
+(function () {
+  var el = document.getElementById('game-src'), m = document.getElementById('ld-msg');
+  function fail(e) { if (m && !window.__loaded) { m.style.color = '#ff7a5a'; m.textContent = 'Could not start: ' + ((e && e.message) || e) + ' (check your connection and reload)'; } }
+  window.addEventListener('error', function (ev) { fail(ev.error || ev.message); });
+  requestAnimationFrame(function () { setTimeout(function () { try { var s = document.createElement('script'); s.textContent = el.textContent; document.head.appendChild(s); } catch (e) { fail(e); } }, 30); });
+})();
 </script>
 
 </body></html>
