@@ -1065,8 +1065,17 @@ function resize() {
   camera.aspect = w / h; camera.updateProjectionMatrix();
   viewCam.aspect = w / h; viewCam.updateProjectionMatrix();
   const mk = document.getElementById('markers'); mk.width = w; mk.height = h;
+  syncCross();
 }
-window.addEventListener('resize', resize);
+/* On iPad Safari the visible viewport and the layout viewport differ when the toolbar shows, which pushed the DOM crosshair about 50 px below the true centre of the 3D canvas.
+   The camera aims at the canvas centre, so the crosshair and hit marker are now placed from the canvas itself. */
+function syncCross() {
+  const r = renderer.domElement.getBoundingClientRect(), cx = Math.round(r.left + r.width / 2), cy = Math.round(r.top + r.height / 2);
+  ['crosshair', 'hitmark'].forEach(id => { const el = document.getElementById(id); if (el) { el.style.position = 'fixed'; el.style.left = cx + 'px'; el.style.top = cy + 'px'; } });
+}
+window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncCross); window.visualViewport.addEventListener('scroll', syncCross); }
+setInterval(syncCross, 1500);
 
 /* ---------- procedural textures ---------- */
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -1639,6 +1648,8 @@ const WEAPONS = {
   type95: { id: 'type95', name: 'Type 95', slot: 0, kind: 'ar', sfx: 'ar', dmg: 28, rpm: 750, mag: 30, res: 150, reload: 2.3, modes: ['AUTO', 'SEMI'], spread: 0.008, rv: 0.0046, rh: 0.0018, pellets: 1, adsFov: 56, adsPos: 0.34, desc: 'Bullpup with a flat recoil curve.', stat: '28 dmg // 750 rpm // bullpup' },
   akm: { id: 'akm', name: 'AKM', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 39, rpm: 560, mag: 30, res: 90, reload: 2.6, modes: ['AUTO', 'SEMI'], spread: 0.014, rv: 0.0105, rh: 0.005, pellets: 1, adsFov: 60, adsPos: 0.34, desc: 'Heavier rounds, heavier kick.', stat: '39 dmg // 560 rpm' },
   vz58: { id: 'vz58', name: 'Vz. 58', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 34, rpm: 580, mag: 30, res: 120, reload: 2.5, modes: ['AUTO', 'SEMI'], spread: 0.011, rv: 0.0075, rh: 0.0032, pellets: 1, adsFov: 58, adsPos: 0.34, desc: 'Czech rifle with steady, controllable fire.', stat: '34 dmg // 580 rpm' },
+  smg12: { id: 'smg12', name: 'SMG-12', slot: 0, kind: 'smg', sfx: 'smg', dmg: 21, rpm: 960, mag: 32, res: 160, reload: 1.9, modes: ['AUTO', 'SEMI'], spread: 0.0125, rv: 0.0038, rh: 0.0024, pellets: 1, adsFov: 64, adsPos: 0.32, desc: 'Fast, light 9 mm with almost no kick. Great on the move.', stat: '21 dmg // 960 rpm // 32 rounds' },
+  stg44: { id: 'stg44', name: 'StG 44', slot: 0, kind: 'ar', sfx: 'ar', dmg: 38, rpm: 520, mag: 30, res: 150, reload: 2.8, modes: ['AUTO', 'SEMI'], spread: 0.0085, rv: 0.0078, rh: 0.0032, pellets: 1, adsFov: 58, adsPos: 0.32, desc: 'LEGENDARY. The 1944 original that started the assault rifle: wooden furniture, a long curved magazine and a heavy 7.92 mm punch.', stat: '38 dmg // 520 rpm // legendary' },
   ak47:  { id: 'ak47', name: 'AK-47', slot: 0, kind: 'ar', sfx: 'ar', dmg: 36, rpm: 600, mag: 30, res: 120, reload: 2.5, modes: ['AUTO', 'SEMI'], spread: 0.013, rv: 0.0098, rh: 0.0046, pellets: 1, adsFov: 60, adsPos: 0.34, desc: 'Hits hard and kicks harder. Tame it in short bursts.', stat: '36 dmg // 600 rpm // heavy recoil' },
   famas: { id: 'famas', name: 'FAMAS', slot: 0, kind: 'ar', sfx: 'ar', dmg: 25, rpm: 950, mag: 25, res: 125, reload: 2.2, modes: ['AUTO', 'SEMI'], spread: 0.009, rv: 0.0048, rh: 0.002, pellets: 1, adsFov: 56, adsPos: 0.34, desc: 'French bullpup that empties a magazine in two seconds.', stat: '25 dmg // 950 rpm // bullpup' },
   fal:   { id: 'fal', name: 'FN FAL', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 54, rpm: 360, mag: 20, res: 80, reload: 2.4, modes: ['SEMI', 'AUTO'], spread: 0.007, rv: 0.019, rh: 0.005, pellets: 1, adsFov: 52, adsPos: 0.36, desc: 'Battle rifle. Two body shots down a defender.', stat: '54 dmg // 360 rpm' },
@@ -1661,7 +1672,7 @@ const HEAD_MUL = 2.4;
 const OPERATORS = [
   { id: 'hammer', name: 'Hammer', desc: 'Breacher. Sledge melee shatters soft walls in one swing, he carries extra C4 and a third weapon on 3: a single-shot AT4 that blows reinforced walls open.', stat: '105 HP // sledge x4 // 4 C4 // AT4 (3)', hp: 105, speed: 1, meleeMul: 4, charges: 4, droneT: 45, third: 'at4' },
   { id: 'dino', camera: 1, name: 'Demo-Dino', desc: 'Tank. 120 HP, 20% slower. No pistol: his sidearm is a flamethrower with 6 seconds of fuel and 6-8 m reach that burns defenders and melts windows and barricades. Carries 4 grenades and 6 C4. A deployable camera on 3.', stat: '120 HP // 20% slower // flamethrower // 4 nades // 6 C4', hp: 120, speed: 0.8, meleeMul: 1, charges: 6, droneT: 45, nadeN: 4, kit: { sec: 'flame' } },
-  { id: 'specter', camera: 1, name: 'Specter', recon: true, dgad: 'decoy', desc: 'Scout. Longer drone, quiet steps, one extra grenade. Fragile.', stat: '90 HP // quiet // +10s drone', hp: 90, speed: 1.05, meleeMul: 1, charges: 3, droneT: 55, quiet: 0.65, extraNade: 1, nimble: true, climb: true },
+  { id: 'specter', camera: 1, name: 'Specter', recon: true, dgad: 'decoy', ability: 'pulse', abN: 2, abName: 'FLASH PULSE', desc: 'Scout. H fires a flash pulse (2 charges): defenders within 15 m with a line of sight are blinded for 3 seconds. Longer drone, quiet steps, one extra grenade. Fragile.', stat: '2 flash pulses // quiet // +10s drone', hp: 90, speed: 1.05, meleeMul: 1, charges: 3, droneT: 55, quiet: 0.65, extraNade: 1, nimble: true, climb: true },
   { id: 'bomb', camera: 1, name: 'Bomb', desc: 'Demolition. Fixed kit: GL-40 launcher and a small Mk9 sidearm, plus 2 bonus C4.', stat: 'Launcher // Mk9 // 5 C4', hp: 100, speed: 0.97, meleeMul: 1, charges: 5, droneT: 45, extraNade: 1, reloadMul: 1.1, kit: { pri: 'gl', sec: 'mini' } },
   { id: 'bumblebee', camera: 1, name: 'Bumblebee', dgad: 'pulse', desc: 'H launches a seeking bee drone. Look down and press H to set a nest that holds 3 bees and releases them when defenders get close.', stat: '2 bees + 1 nest // 90 HP', hp: 90, speed: 1.05, meleeMul: 1, charges: 3, droneT: 55, ability: 'bee', abN: 2, nestN: 1, abName: 'BEE', nimble: true, climb: true },
   { id: 'boulder', camera: 1, name: 'Boulder', desc: 'Heavy. 140 HP, hits 12% harder, slow with long reloads. H drops a barricade that blocks defenders.', stat: '140 HP // +12% dmg // 2 barricades', hp: 140, speed: 0.86, meleeMul: 1.5, charges: 2, droneT: 40, dmgMul: 1.12, reloadMul: 1.4, armor: 0.95, ability: 'barrier', abN: 2, abName: 'WALL' },
@@ -1712,6 +1723,8 @@ function gunTweak(id, g, m, L) {   // every long gun gets its own silhouette on 
     case 'mp9': m.stock.scale.set(0.5, 0.6, 0.5); V(0.02, 0.04, 0.1, 'dark', 0, 0.0, -0.05); m.mag.rotation.x = 0.05; m.mag.scale.set(1, 1.25, 0.9); break;
     case 'mac10': m.rec.scale.set(1, 1, 0.8); m.hg.visible = false; m.mag.position.set(0, -0.15, 0.05); m.mag.rotation.x = 0; m.mag.scale.set(1, 1.4, 1); m.grip.visible = false; m.stock.scale.set(0.3, 0.3, 1.2); break;
     case 'bizon': m.mag.visible = false; V(0.05, 0.05, 0.28, 'mid', 0, -0.11, -0.1); V(0.02, 0.012, 0.2, 'light', 0, -0.012, -0.1); m.stock.scale.set(0.6, 0.7, 0.9); break;
+    case 'smg12': m.stock.scale.set(0.45, 0.6, 0.5); V(0.02, 0.05, 0.12, 'dark', 0, 0.0, -0.05); m.mag.rotation.x = 0.05; m.mag.scale.set(1, 1.35, 0.9); V(0.026, 0.026, 0.07, 'dark', 0, -0.045, fz - 0.02); break;
+    case 'stg44': m.mag.rotation.x = 0.4; m.mag.scale.set(1, 1.6, 1.1); m.stock.scale.set(1.1, 1.15, 1.35); m.hg.scale.set(1.1, 1.2, 0.85); V(0.018, 0.018, 0.2, 'mid', 0, -0.028, -L * 0.95); V(0.01, 0.045, 0.012, 'dark', 0, -0.05, fz - 0.03); V(0.03, 0.02, 0.22, 'dark', 0, -0.012, -0.02); break;
     case 'm4a4': V(0.024, 0.012, 0.32, 'light', 0, -0.014, -0.1); V(0.03, 0.07, 0.04, 'dark', 0, -0.105, -L * 0.95, -0.15); m.mag.scale.set(1, 1.1, 1); m.stock.scale.set(1, 1, 1.15); V(0.026, 0.026, 0.07, 'dark', 0, -0.045, fz - 0.03); break;
     case 'ak47': m.mag.rotation.x = 0.5; m.mag.scale.set(1, 1.45, 1.15); m.mag.position.set(0, -0.165, -0.05); V(0.02, 0.02, 0.22, 'mid', 0, -0.026, -L * 0.95); V(0.01, 0.04, 0.012, 'dark', 0, -0.05, fz - 0.06); V(0.044, 0.014, 0.2, 'dark', 0, -0.016, 0.0); break;
     case 'fal': m.mag.rotation.x = 0.05; m.mag.scale.set(1, 1.15, 1.4); V(0.018, 0.034, 0.22, 'mid', 0, -0.012, -0.05); V(0.024, 0.024, 0.1, 'mid', 0, -0.03, -L * 1.0); V(0.03, 0.02, 0.04, 'dark', 0, -0.045, fz - 0.03); break;
@@ -1767,8 +1780,8 @@ function buildGunModel(id) {
     else if (id === 'm60') { vbox(g, 0.03, 0.07, 0.3, 'mid', 0, -0.012, -0.3); vbox(g, 0.06, 0.06, 0.1, 'light', 0, -0.17, 0.05); vbox(g, 0.03, 0.03, 0.2, 'dark', 0, -0.045, -0.78); }
     hands(0.0, -0.3);
     muzzleZ = id === 'mg5' ? -0.94 : id === 'negev' ? -0.72 : id === 'm60' ? -0.88 : id === 'rpk' ? -0.88 : -0.74;
-  } else if (['r4c', 'm16a4', 'ak74', 'galil', 'fnc', 'vz58', 'akm', 'acr', 'hk416', 'g36', 'an94', 'g3', 'sg553', 'mp9', 'mac10', 'bizon', 'mp7', 'sr25', 'm4a4', 'uzi', 'kriss', 'ak47', 'fal', 'scarh', 'mcx', 'm14', 'svd', 'mp5', 'p90', 'ump'].includes(id)) {
-    const SMGL = ['mp9', 'mac10', 'bizon', 'mp7', 'uzi', 'kriss', 'mp5', 'p90', 'ump'].includes(id), BIG = ['sr25', 'm14', 'svd'].includes(id), HG = ['ak47', 'akm', 'vz58', 'fal', 'm14', 'svd'].includes(id) ? 'wood' : 'mid';
+  } else if (['smg12', 'stg44', 'r4c', 'm16a4', 'ak74', 'galil', 'fnc', 'vz58', 'akm', 'acr', 'hk416', 'g36', 'an94', 'g3', 'sg553', 'mp9', 'mac10', 'bizon', 'mp7', 'sr25', 'm4a4', 'uzi', 'kriss', 'ak47', 'fal', 'scarh', 'mcx', 'm14', 'svd', 'mp5', 'p90', 'ump'].includes(id)) {
+    const SMGL = ['smg12', 'mp9', 'mac10', 'bizon', 'mp7', 'uzi', 'kriss', 'mp5', 'p90', 'ump'].includes(id), BIG = ['sr25', 'm14', 'svd'].includes(id), HG = ['ak47', 'akm', 'vz58', 'fal', 'm14', 'svd', 'stg44'].includes(id) ? 'wood' : 'mid';
     const L = SMGL ? 0.28 : id === 'svd' ? 0.48 : id === 'm14' ? 0.46 : id === 'sr25' ? 0.44 : id === 'fal' ? 0.42 : 0.36;
     const rec = vbox(g, 0.05, 0.085, L, 'dark', 0, -0.062, -L / 2 + 0.06);                 // receiver
     const hg = vbox(g, 0.042, 0.05, L * 0.6, HG, 0, -0.05, -L * 0.85);                     // handguard
@@ -1875,6 +1888,8 @@ function buildMeleeModel(id) {
   else if (id === 'axe') { vbox(g, 0.026, 0.026, 0.46, 'wood', 0, 0, -0.1); vbox(g, 0.03, 0.07, 0.14, 'dark', 0, 0.045, -0.34); vbox(g, 0.012, 0.14, 0.11, 'light', 0, 0.02, -0.4); vbox(g, 0.026, 0.026, 0.07, 'glove', 0, 0, 0.14); }
   else if (id === 'ram') { vbox(g, 0.05, 0.05, 0.5, 'dark', 0, 0, -0.12); vbox(g, 0.1, 0.1, 0.12, 'light', 0, 0, -0.42); vbox(g, 0.14, 0.02, 0.02, 'glove', 0, 0, 0.0); vbox(g, 0.02, 0.1, 0.02, 'glove', 0.05, -0.04, -0.08); }
   else { vbox(g, 0.022, 0.022, 0.4, 'light', 0, 0, -0.1); vbox(g, 0.022, 0.07, 0.022, 'light', 0, 0.035, -0.31); vbox(g, 0.026, 0.026, 0.08, 'red', 0, 0, 0.13); }
+  { const hz = id === 'axe' ? 0.04 : 0.02;   // a gloved fist and sleeved forearm hold it, so nothing floats
+    vbox(g, 0.08, 0.075, 0.12, 'glove', 0, -0.004, hz); vbox(g, 0.1, 0.085, 0.5, 'sleeve', 0.01, -0.052, hz + 0.3, 0.2); }
   g.visible = false; viewScene.add(g); return g;
 }
 function getMeleeModel(id) { return meleeModels[id] || (meleeModels[id] = buildMeleeModel(id)); }
@@ -2130,7 +2145,7 @@ function finishReloadStep() {
   }
 }
 const KIND_SP = { ar: { move: 1.3, bloom: 0.035, ads: 0.32, ax: 1, ay: 1 }, smg: { move: 1.1, bloom: 0.03, ads: 0.4, ax: 1.15, ay: 0.85 }, lmg: { move: 1.8, bloom: 0.06, ads: 0.45, ax: 1, ay: 1.2 }, dmr: { move: 2.2, bloom: 0.05, ads: 0.15, ax: 0.85, ay: 0.85 }, sniper: { move: 4, bloom: 0.08, ads: 0.05, ax: 1, ay: 1 }, pistol: { move: 0.9, bloom: 0.04, ads: 0.4, ax: 1, ay: 1 }, magnum: { move: 1.4, bloom: 0.06, ads: 0.35, ax: 1, ay: 1 }, sg: { move: 0.8, bloom: 0.01, ads: 0.6, ax: 1, ay: 1 }, gl: { move: 1, bloom: 0, ads: 1, ax: 1, ay: 1 } };
-const ID_SP = { mcx: { bloom: 0.02, ay: 0.9 }, ak47: { bloom: 0.045, ax: 0.9, ay: 1.2 }, akm: { bloom: 0.05, ay: 1.25 }, famas: { bloom: 0.02 }, mp5: { bloom: 0.018, move: 0.8 }, kriss: { bloom: 0.02, ay: 1.0 }, uzi: { bloom: 0.05, move: 1.5, ax: 1.3 }, mac10: { bloom: 0.05, move: 1.5, ax: 1.3 }, p90: { bloom: 0.02, move: 0.9 }, acr: { bloom: 0.025 }, g36: { bloom: 0.025 }, m16a4: { bloom: 0.02, move: 1.1, ax: 0.9, ay: 0.9 }, galil: { bloom: 0.04 }, an94: { bloom: 0.04, ay: 1.2 }, m4a4: { bloom: 0.03 }, m870: { ax: 1.35, ay: 0.7 }, spas: { ax: 0.8, ay: 1.3 }, m3k: { ax: 1.1, ay: 0.95 }, aa12: { ax: 1.2 }, m60: { bloom: 0.07 }, negev: { bloom: 0.05, ax: 1.2 }, deagle: { bloom: 0.07, move: 1.6 }, g18: { bloom: 0.05, ax: 1.2 }, tec9: { bloom: 0.055, ax: 1.25 } };
+const ID_SP = { smg12: { bloom: 0.02, move: 0.85 }, stg44: { bloom: 0.04, ay: 1.2 }, mcx: { bloom: 0.02, ay: 0.9 }, ak47: { bloom: 0.045, ax: 0.9, ay: 1.2 }, akm: { bloom: 0.05, ay: 1.25 }, famas: { bloom: 0.02 }, mp5: { bloom: 0.018, move: 0.8 }, kriss: { bloom: 0.02, ay: 1.0 }, uzi: { bloom: 0.05, move: 1.5, ax: 1.3 }, mac10: { bloom: 0.05, move: 1.5, ax: 1.3 }, p90: { bloom: 0.02, move: 0.9 }, acr: { bloom: 0.025 }, g36: { bloom: 0.025 }, m16a4: { bloom: 0.02, move: 1.1, ax: 0.9, ay: 0.9 }, galil: { bloom: 0.04 }, an94: { bloom: 0.04, ay: 1.2 }, m4a4: { bloom: 0.03 }, m870: { ax: 1.35, ay: 0.7 }, spas: { ax: 0.8, ay: 1.3 }, m3k: { ax: 1.1, ay: 0.95 }, aa12: { ax: 1.2 }, m60: { bloom: 0.07 }, negev: { bloom: 0.05, ax: 1.2 }, deagle: { bloom: 0.07, move: 1.6 }, g18: { bloom: 0.05, ax: 1.2 }, tec9: { bloom: 0.055, ax: 1.25 } };
 function spProf(d) { return Object.assign({}, KIND_SP[d.kind] || KIND_SP.ar, ID_SP[d.id] || {}); }
 function spreadDir(fx, fy, fz, sp, ax, ay) {
   const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * sp;
@@ -2181,7 +2196,7 @@ function tryFire() {
     const dir = spreadDir(eyeFwd.x, eyeFwd.y, eyeFwd.z, sp, pf.ax, pf.ay);
     const r = traceBullet(ox, oy, oz, dir[0], dir[1], dir[2], d.dmg * sh.dm * (P.op.dmgMul || 1) * ammoFx().dmg, 120, true);
     ammoOnImpact(r, ox, oy, oz, dir);
-    if (r.enemy) { hitAny = true; if (r.head) headAny = true; } else { nearMiss(ox, oy, oz, dir[0], dir[1], dir[2]); if (mines.length) shootMines(ox, oy, oz, dir[0], dir[1], dir[2], r.t); }
+    if (r.enemy && !r.blocked) { hitAny = true; if (r.head) headAny = true; } else { nearMiss(ox, oy, oz, dir[0], dir[1], dir[2]); if (mines.length) shootMines(ox, oy, oz, dir[0], dir[1], dir[2], r.t); }
     { const ts = TRACER_SKINS.find(t => t.id === Save.eq.tracer); if (((ts && ts.hex) || ammoFx().tracer) && i < 3) addTracer(ox + eyeFwd.x * 0.6 + camera.matrixWorld.elements[0] * 0.14, oy - 0.14, oz + eyeFwd.z * 0.6 + camera.matrixWorld.elements[2] * 0.14, ox + dir[0] * r.t, oy + dir[1] * r.t, oz + dir[2] * r.t, ts && ts.hex ? ts.hex : 0xffa030); }
     if (i === 0 || sh.n === 1) { const m = P.vm.muzzle; m.getWorldPosition(_v3); }
   }
@@ -2269,7 +2284,7 @@ function traceBullet(ox, oy, oz, dx, dy, dz, dmg, range, fromPlayer, shooter, pe
       const fall = 1 - clamp((maxT - 20) / 60, 0, 1) * 0.35, head = best.r.head;
       const px = ox + dx * maxT, py = oy + dy * maxT, pz = oz + dz * maxT;
       burst(px, py, pz, -dx, 0.3, -dz, 5, head ? 0xff6a4a : 0xb23a2e, 3.5, 0.05, 0.4);
-      damageEnemy(best.e, dmg * fall * (head ? HEAD_MUL : 1), head, ox, oz, pen ? 'pen' : undefined);
+      SHIELD_BLOCK = false; damageEnemy(best.e, dmg * fall * (head ? HEAD_MUL : 1), head, ox, oz, pen ? 'pen' : undefined); if (SHIELD_BLOCK) res.blocked = true;
       res.enemy = best.e; res.head = head; res.t = maxT; return res;
     }
   } else {
@@ -2561,15 +2576,16 @@ function makeEnemyModel(i, tp) {
   eb(0.17, 0.88, 0.2, EM.pants, 0, -0.44, 0, legL); eb(0.17, 0.88, 0.2, EM.pants, 0, -0.44, 0, legR); g.add(legL, legR);
   eb(0.46, 0.62, 0.27, shirt, 0, 1.22, 0, g);
   eb(0.4, 0.4, 0.06, EM.vest, 0, 1.25, -0.15, g); eb(0.4, 0.07, 0.07, tp.accentMat, 0, 1.07, -0.17, g); eb(0.1, 0.1, 0.07, tp.accentMat, 0.14, 1.36, -0.16, g);
-  eb(0.2, 0.2, 0.2, EM.skin, 0, 1.66, 0, g); eb(0.26, 0.1, 0.26, EM.vest, 0, 1.78, 0, g);
-  eb(0.17, 0.045, 0.02, tp.visorMat, 0, 1.67, -0.105, g);
+  const head = new THREE.Group(); head.position.set(0, 1.66, 0); g.add(head);
+  eb(0.2, 0.2, 0.2, EM.skin, 0, 0, 0, head); eb(0.26, 0.1, 0.26, EM.vest, 0, 0.12, 0, head);
+  eb(0.17, 0.045, 0.02, tp.visorMat, 0, 0.01, -0.105, head);
   const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-0.29, 1.42, 0); armR.position.set(0.29, 1.42, 0);
   eb(0.12, 0.56, 0.13, shirt, 0, -0.28, 0, armL); eb(0.12, 0.56, 0.13, shirt, 0, -0.28, 0, armR); g.add(armL, armR);
   const gun = new THREE.Group(); gun.position.set(0.04, 1.3, -0.12); gun.scale.z = tp.gunLen;
   eb(0.06, 0.1, 0.55, EM.gun, 0, 0, -0.28, gun); eb(0.04, 0.04, 0.3, EM.gun, 0, 0.0, -0.7, gun); g.add(gun);
   
-  g.userData = { legL, legR, armL, armR, gun };
-  g.scale.setScalar(tp.scale); enemyGroup.add(g); return g;
+  g.userData = { legL, legR, armL, armR, gun, head };
+  g.rotation.order = 'YXZ'; g.scale.setScalar(tp.scale); enemyGroup.add(g); return g;
 }
 
 function holdYawAt(x, z) {
@@ -2618,6 +2634,7 @@ function makeEnemy(i, tid, x, z, guard, hpBonus) {
   e.model.position.set(x, 0, z); e.model.rotation.y = yaw; return e;
 }
 function throwEnemyNade(e, tx, tz) {
+  e.throwT = 0.55;
   const type = e.nadeType || e.tp.nade, m = new THREE.Mesh(nadeGeo, new THREE.MeshLambertMaterial({ color: type === 'frag' ? 0x3d4a3a : 0xb9bec4 })); scene.add(m);
   const ox = e.x - Math.sin(e.yaw) * 0.5, oz = e.z - Math.cos(e.yaw) * 0.5, dx = tx - ox, dz = tz - oz, d = Math.hypot(dx, dz) || 1, sp = Math.min(18, d * 1.3);
   nades.push({ m, type, enemy: true, x: ox, y: 1.5, z: oz, vx: dx / d * sp, vy: 4.2, vz: dz / d * sp, fuse: type === 'frag' ? 2.4 : 1.9, rest: false });
@@ -2680,14 +2697,24 @@ function nearMiss(ox, oy, oz, dx, dy, dz) {
   }
 }
 function sniperHS() { const d = curDef(); return !!(P.op && P.op.sniper && d && d.kind === 'sniper'); }
+let SHIELD_BLOCK = false;
 function damageEnemy(e, dmg, head, sx, sz, aoe) {
   if (!e.alive) return;
   if (aoe === undefined || aoe === 'pen') flankNote(e, sx, sz);
   dmg *= e.tp.take;
   let front = false;
-  if (e.tp.shield && sx !== undefined && aoe !== 'burn') { const dx = sx - e.x, dz = sz - e.z, dd = Math.hypot(dx, dz) || 1; front = (-Math.sin(e.yaw) * dx - Math.cos(e.yaw) * dz) / dd > 0.3; }
-  if (front) { dmg *= 0.12; if (!P.shT || performance.now() - P.shT > 3000) { P.shT = performance.now(); feed('Shield blocks frontal fire. Flank it or go over the top'); }
-    playAt('clang', e.x, 1.2, e.z, 0.9); }
+  if (e.tp.shield && sx !== undefined && aoe !== 'burn') { const dx = sx - e.x, dz = sz - e.z, dd = Math.hypot(dx, dz) || 1; front = (-Math.sin(e.yaw) * dx - Math.cos(e.yaw) * dz) / dd > 0.3 && !(head && (aoe === undefined || aoe === 'pen')); }
+  if (front) {
+    const bullet = aoe === undefined || aoe === 'pen';
+    if (!P.shT || performance.now() - P.shT > 3000) { P.shT = performance.now(); feed('Shield blocks frontal fire. Flank it or aim for the head'); }
+    playAt('clang', e.x, 1.2, e.z, 0.9);
+    if (bullet) {   // a blocked bullet deals no damage, so it is not a hit: no marker, no hit sound, no accuracy credit
+      SHIELD_BLOCK = true;
+      if (e.state !== 'combat') { e.state = 'combat'; e.aware = 1; e.fireT = 0.25 + e.df.react * 0.5; e.lastSeen = { x: sx, z: sz }; }
+      return;
+    }
+    dmg *= 0.35;
+  }
   if (head && aoe === undefined && !front && (sniperHS() || (!e.alpha && !TANK_TYPES[e.tp.id]))) dmg = Math.max(dmg, e.hp + 1);   // a clean headshot is a kill, unless it is a tank
   e.hp -= dmg; stats.damage += dmg;
   if (aoe !== 'burn') { P.hitT = 0.14; P.hitHead = !!head; play2d(head ? 'head' : 'hit', head ? .9 : .7); }
@@ -2695,7 +2722,7 @@ function damageEnemy(e, dmg, head, sx, sz, aoe) {
   e.stagger = 0.15;
   if (e.hu && e.hp > 0) { e.flinch = 0.7; const low = e.hp < e.maxHp * 0.3; if (Math.random() < (1 - e.hu.nerve) * 0.7 + 0.15 + (low ? 0.35 : 0)) e.coverT = low ? rnd(1.4, 2.4) : rnd(0.6, 1.3); }
   if (e.hp <= 0) {
-    e.alive = false; e.state = 'dead'; e.deadT = 0; e.tagged = false; stats.kills++; if (head) stats.heads++; streakKill();
+    e.alive = false; e.state = 'dead'; e.deadT = 0; e.tagged = false; e.dk = Math.floor(Math.random() * 3); e.dside = Math.random() < 0.5 ? -1 : 1; if (e.tp.shield && Prog.kc) Prog.kc.shield = (Prog.kc.shield || 0) + 1; stats.kills++; if (head) stats.heads++; streakKill();
     feed(e.tp.name + (head ? ' eliminated // headshot' : ' eliminated')); play2d('kill', .55);
     P.hitHead = !!head; checkObjective();
     for (const o of enemies) if (o !== e && o.alive && !o.zombie && o.hu && o.role !== 'duel' && Math.hypot(o.x - e.x, o.z - e.z) < 14) { o.wary = 6; o.aware = Math.max(o.aware, 0.35); if (o.state === 'hold') o.hy = Math.atan2(-(e.x - o.x), -(e.z - o.z)); }   // seeing a friend drop makes people jumpy and careful
@@ -2839,8 +2866,11 @@ function updateEnemy(e, dt) {
   const mu = e.model.userData;
   if (e.dmIdle && e.alive) { e.moveSpd = 0; return; }
   if (!e.alive) {
-    e.deadT += dt; const k = Math.min(1, e.deadT / 0.5);
-    e.model.rotation.x = -1.5 * k; e.model.position.y = 0.12 * k; return;
+    e.deadT += dt; const k = Math.min(1, e.deadT / 0.5), dk = e.dk === undefined ? 0 : e.dk, md = e.model;
+    if (dk === 0) { md.rotation.x = -1.5 * k; md.rotation.z = 0; md.position.y = 0.12 * k; }   // three ways to go down: back, forward, crumple to the side
+    else if (dk === 1) { md.rotation.x = 1.45 * k; md.rotation.z = 0; md.position.y = 0.1 * k; }
+    else { md.rotation.x = -0.35 * k; md.rotation.z = 1.5 * k * (e.dside || 1); md.position.y = 0.14 * k; }
+    return;
   }
   e.t += dt; if (e.stagger > 0) e.stagger -= dt;
   if (e.hu) { if (e.reloadT > 0) e.reloadT -= dt; if (e.coverT > 0) e.coverT -= dt; if (e.wary > 0) e.wary -= dt; if (e.flinch > 0) e.flinch -= dt; }
@@ -3042,15 +3072,27 @@ function animateEnemy(e, dt) {
   m.position.set(e.x, 0, e.z); m.rotation.y = e.yaw;
   const ph0 = e.legPh; e.legPh += e.moveSpd * dt * 2.6;
   if (e.moveSpd > 0.8 && Math.floor(e.legPh / Math.PI) !== Math.floor(ph0 / Math.PI)) enemyStepSound(e);
-  const sw = e.moveSpd > 0.2 ? Math.sin(e.legPh) * Math.min(0.9, e.moveSpd * 0.28) : 0;
+  const mv = e.moveSpd, sprint = mv > 3.4, tt = e.t || 0, k8 = Math.min(1, dt * 8);
+  const sw = mv > 0.2 ? Math.sin(e.legPh) * Math.min(0.95, mv * 0.28) : 0;
   u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
   const aiming = e.state === 'combat' || e.state === 'investigate' || e.state === 'hunt';
-  const armX = aiming ? -1.5 : -0.95, rec = u.recoil || 0; if (u.recoil) u.recoil = Math.max(0, u.recoil - dt);
-  u.armL.rotation.x = armX + rec * 1.5; u.armR.rotation.x = armX + rec * 1.5;
+  let armX = aiming ? -1.5 : -0.95, gunRX = aiming ? 0 : 0.5, gunY = aiming ? 1.3 : 1.15; const rec = u.recoil || 0; if (u.recoil) u.recoil = Math.max(0, u.recoil - dt);
+  if (sprint && !aiming) { armX = -0.5 + sw * 0.9; gunRX = 0.9; gunY = 1.08; }   // running with the weapon low and the arms pumping
+  let armLX = armX, armRX = armX;
+  if (e.reloadT > 0) { gunRX = 0.75; gunY = 1.1; armLX = -1.15 + Math.sin(tt * 10) * 0.12; armRX = -0.85; }   // reload: gun tips down, the support hand works the magazine
+  if (e.throwT > 0) { e.throwT -= dt; const kk = 1 - clamp(e.throwT / 0.55, 0, 1); armRX = kk < 0.4 ? -3.0 * (kk / 0.4) : -3.0 + 3.6 * ((kk - 0.4) / 0.6); armLX = -0.4; }   // throw: wind up, then snap forward
+  const fl = clamp((e.flinch || 0) / 0.7, 0, 1); if (fl > 0) { armLX -= 0.5 * fl; armRX -= 0.5 * fl; }   // flinch on a hit
+  if (e.flashT > 0) { armLX = -2.4; armRX = -2.4; gunRX = 0.9; }   // blinded: hands over the eyes
+  u.armL.rotation.x = armLX + rec * 1.5; u.armR.rotation.x = armRX + rec * 1.5;
   u.armL.rotation.y = 0.35; u.armR.rotation.y = -0.15;
-  u.gun.rotation.x = aiming ? 0 : 0.5; u.gun.position.y = aiming ? 1.3 : 1.15; u.gun.position.z = -0.12 + rec * 0.4;
+  u.gun.rotation.x = gunRX; u.gun.position.y = gunY; u.gun.position.z = -0.12 + rec * 0.4;
+  const idle = !aiming && mv < 0.2 && !(e.reloadT > 0) && !(e.flashT > 0);   // idle: breathing and looking around
+  const br = Math.sin(tt * 2.1) * 0.012; u.armL.rotation.z = br; u.armR.rotation.z = -br;
+  const glance = idle ? Math.sin(tt * 0.6) * 0.55 * clamp(Math.sin(tt * 0.21) * 3, 0, 1) : 0;
+  if (u.head) { u.head.rotation.y += (glance - u.head.rotation.y) * k8; u.head.rotation.x += ((e.flashT > 0 ? 0.5 : 0) - u.head.rotation.x) * k8; }
+  const lean = (sprint ? 0.16 : (mv > 0.2 ? 0.04 : 0)) - 0.22 * fl;   // lean into a sprint, snap back on a hit
+  m.rotation.x += (lean - m.rotation.x) * k8; m.rotation.z = e.flashT > 0 ? Math.sin(tt * 9) * 0.05 : 0;
   m.scale.setScalar(e.tp.scale); m.visible = true;
-  if (e.flashT > 0) m.rotation.z = Math.sin(e.t * 9) * 0.05; else m.rotation.z = 0;
 }
 /* ============================================================
    Zombies mode: waves, supply crates, zombie model and AI
@@ -3536,6 +3578,7 @@ function spawnBee(x, y, z, dx, dz, life) {
   const b = { m: makeBeeMesh(), x, y, z, yaw: Math.atan2(-dx, -dz), life: life || 16, path: null, pi: 0, rt: 0, dx, dz };
   scene.add(b.m); bees.push(b); return b;
 }
+function specterPulseNet() { if (typeof mpPulse === 'function') mpPulse(); }
 function useAbility() {
   const ab = P.op.ability; if (!ab || P.abCool > 0 || !P.alive) return;
   if (ab === 'bee') {
@@ -3568,6 +3611,17 @@ function useAbility() {
     }
     addBlast(P.x, 1.1, P.z, 3, 0x66b5ff); play2d('pop', .6);
     toast((n ? 'Sonar pulse: ' + n + ' outlined' : 'Sonar pulse: no contacts') + (blasted ? ', ' + blasted + ' blasted back' : ''));
+  } else if (ab === 'pulse') {
+    P.ab--; let n = 0;
+    for (const e of enemies) {
+      if (!e.alive || e.remote || e.zombie) continue;
+      const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > 15) continue;
+      if (d > 3 && !hasLOS(P.x, 1.3, P.z, e.x, 1.3, e.z)) continue;
+      e.flashT = Math.max(e.flashT || 0, 3); e.state = 'blind'; e.path = null; n++;
+    }
+    specterPulseNet();
+    addBlast(P.x, 1.3, P.z, 4, 0xe8f6ff); flashScreen(0.12); play2d('pop', .8); play2d('beep2', .6); noiseEvent(P.x, P.z, 20, 'boom');
+    toast(n ? 'Flash pulse: ' + n + ' blinded for 3 s' : 'Flash pulse: nobody in range');
   } else if (ab === 'fuel') {
     if (!layFuel()) P.abCool = 0.3;   // layFuel spends the charge itself
   } else if (ab === 'barrier') {
@@ -3620,11 +3674,11 @@ function updateAbilities(dt) {
 const glGeo = new THREE.SphereGeometry(0.06, 8, 6);
 function fireLauncher() {
   updateEyeBasis();
-  const big = P.tank || curDef().id === 'msl' || curDef().id === 'at4', brc = curDef().id === 'at4';
+  const big = P.tank || curDef().id === 'msl' || curDef().id === 'at4', brc = curDef().id === 'at4' || curDef().id === 'msl';
   const m = new THREE.Mesh(glGeo, new THREE.MeshLambertMaterial({ color: big ? 0xe4e4e4 : 0xd9a030, emissive: 0x442200 })); if (big) m.scale.set(1.8, 1.8, 2.8); scene.add(m);
   const sp = big ? 42 : 30;
   nades.push({ m, type: 'gl', x: camera.position.x + eyeFwd.x * 0.6, y: camera.position.y - 0.08 + eyeFwd.y * 0.6, z: camera.position.z + eyeFwd.z * 0.6, vx: eyeFwd.x * sp, vy: eyeFwd.y * sp, vz: eyeFwd.z * sp, fuse: 4, rest: false, big, breach: brc, tank: !!P.tank });
-  if (brc) { setTimeout(() => { if (P.alive && P.cur === 2) switchWeapon(0); }, 800); toast('AT4 fired. Back to your primary'); }
+  if (curDef().id === 'at4') { setTimeout(() => { if (P.alive && P.cur === 2) switchWeapon(0); }, 800); toast('AT4 fired. Back to your primary'); }
   play2d('gl', 1); vmFlashT = 0.06; P.pitch += 0.018; P.kick += 0.012; P.kickV = 1; P.trigPrev = true;
   noiseEvent(P.x, P.z, 52, 'shot');
 }
@@ -3813,10 +3867,10 @@ function smokeBlocks(ax, az, bx, bz) {
    (mirrored to localStorage, because cookies do not persist from file:// pages).
    ============================================================ */
 const RF = {};                          // flags for the current round
-const LV_K = 200;
+const LV_K = 160;
 const lvlOf = xp => 1 + Math.floor(Math.sqrt(xp / LV_K));
 const xpAt = l => (l - 1) * (l - 1) * LV_K;
-const UNLOCK_LV = { op: { dino: 3, hush: 5, viper: 2, echo: 3, bumblebee: 4, bomb: 4, boulder: 6, pyro: 7 }, mode: { duel: 3, defend: 5 }, wpn: { m1911: 2, sb1: 2, m870: 2, uzi: 3, tec9: 4, mac10: 5, usp: 6, tango: 6, spas: 6, m3k: 6, bizon: 7, ump: 7, saiga12: 7, rev: 8, p90: 8, mp5: 9, mp9: 9, l85: 10, fiveseven: 11, m16a4: 11, aa12: 12, aug: 12, ak74: 13, g18: 14, svd: 14, fnc: 15, vz58: 15, rpk: 16, fal: 17, deagle: 18, g36: 18, galil: 18, m60: 19, acr: 20, type95: 21, sr25: 21, m14: 22, m4a4: 23, ak47: 24, m249: 24, akm: 25, kriss: 26, sg553: 27, mg5: 27, hk416: 28, g3: 29, famas: 30, scarh: 30, negev: 31, an94: 32, mcx: 33 }, gad: { flash: 2, smoke: 3 }, dif: { elite: 3 }, up: { thermal: 3 } };
+const UNLOCK_LV = { op: { dino: 3, hush: 5, viper: 2, echo: 3, bumblebee: 4, bomb: 4, boulder: 6, pyro: 7 }, mode: { duel: 3, defend: 5 }, wpn: { smg12: 17, stg44: 36, m1911: 2, sb1: 2, m870: 2, uzi: 3, tec9: 4, mac10: 5, usp: 6, tango: 6, spas: 6, m3k: 6, bizon: 7, ump: 7, saiga12: 7, rev: 8, p90: 8, mp5: 9, mp9: 9, l85: 10, fiveseven: 11, m16a4: 11, aa12: 12, aug: 12, ak74: 13, g18: 14, svd: 14, fnc: 15, vz58: 15, rpk: 16, fal: 17, deagle: 18, g36: 18, galil: 18, m60: 19, acr: 20, type95: 21, sr25: 21, m14: 22, m4a4: 23, ak47: 24, m249: 24, akm: 25, kriss: 26, sg553: 27, mg5: 27, hk416: 28, g3: 29, famas: 30, scarh: 30, negev: 31, an94: 32, mcx: 33 }, gad: { flash: 2, smoke: 3 }, dif: { elite: 3 }, up: { thermal: 3 } };
 const ACHS = [
   { id: 'first', name: 'First Blood', desc: 'Eliminate a target.', t: c => c.T.k >= 1 },
   { id: 'win1', name: 'Mission Complete', desc: 'Win a round.', t: c => c.T.wins >= 1 },
@@ -3909,7 +3963,7 @@ const Prog = {
   eff() { return DEV.on ? 99 : Prog.level(); },
   egg() { return Save.egg || DEV.on; },
   lock(kind, id) { if (DEV.on) return 0; if (kind === 'wpn' && WEAPONS[id] && WEAPONS[id].secret && !Save.egg) return 99; const n = (UNLOCK_LV[kind] || {})[id] || 0; return n > Prog.level() ? n : 0; },
-  begin() { Prog.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)]; Prog.kit0 = Save.inv.medkit || 0; clearTimeout(Prog.ctT); Prog.ctT = setTimeout(() => { if (G.state === 'play') feed('Contract: ' + Prog.contract.text + '  (+45 XP)'); }, 4500); Prog.R0 = { k: stats.kills, h: stats.heads, w: stats.walls, s: stats.shots, hit: stats.hits, tk: stats.taken || 0 }; Prog.kc = { mine: 0, bee: 0, gl: 0 }; for (const k in RF) delete RF[k]; },
+  begin() { Prog.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)]; Prog.kit0 = Save.inv.medkit || 0; clearTimeout(Prog.ctT); Prog.ctT = setTimeout(() => { if (G.state === 'play') feed('Contract: ' + Prog.contract.text + '  (+45 XP)'); }, 4500); Prog.R0 = { k: stats.kills, h: stats.heads, w: stats.walls, s: stats.shots, hit: stats.hits, tk: stats.taken || 0 }; Prog.kc = { mine: 0, bee: 0, gl: 0, shield: 0 }; for (const k in RF) delete RF[k]; },
   credit(kind, n) { if (n > 0 && Prog.kc && kind in Prog.kc) Prog.kc[kind] += n; },
   award(win, zm) {
     if (!Prog.R0) Prog.begin();
@@ -3917,6 +3971,7 @@ const Prog = {
     const acc = shots ? Math.round(hits / shots * 100) : 0, time = zm ? G.timer : (G.tMax || 300) - G.timer, dif = loadout.dif, mult = [0.8, 1, 1.3][dif] || 1;
     const rows = [];
     const add = (label, v) => { v = Math.round(v); if (v > 0) rows.push([label, v]); };
+    if (Prog.kc && Prog.kc.shield) add('Shield breaker x' + Prog.kc.shield, Prog.kc.shield * 35);
     if (zm) {
       add('Wave ' + ZW.wave + ' reached', ZW.wave * 30); add('Zombies eliminated x' + kills, kills * 4); add('Headshots x' + heads, heads * 3); add('Time survived', Math.min(60, time / 12));
     } else if (G.mode === 'defuse') {
@@ -4032,9 +4087,26 @@ function clearEgg() { EGG.relays.forEach(r => { scene.remove(r.panel); scene.rem
 function eggBox(g, w, h, d, color, x, y, z, basic) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); g.add(m); return m;
 }
+/* panels only go on the outside of the perimeter wall: a hard or reinforced wall with the outside of the map directly behind it */
+function eggSpotsNow() {
+  const c = [], D = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+  for (let cz = 1; cz < GH - 1; cz++) for (let cx = 1; cx < GW - 1; cx++) {
+    if (grid[idx(cx, cz)] !== T.FLOOR) continue;
+    for (const [nx, nz] of D) {
+      const wx = cx - nx, wz = cz - nz, ox = cx - 2 * nx, oz = cz - 2 * nz; if (!inb(wx, wz)) continue;
+      const wt = grid[idx(wx, wz)]; if (wt !== T.HARD && wt !== T.REIN) continue;
+      if (inb(ox, oz) && grid[idx(ox, oz)] !== T.OUT) continue;
+      if (typeof glassCell === 'function' && glassCell(idx(wx, wz))) continue;
+      c.push({ cx, cz, nx, nz });
+    }
+  }
+  for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = c[i]; c[i] = c[j]; c[j] = t; }
+  const out = []; for (const s of c) if (out.every(o => Math.hypot(o.cx - s.cx, o.cz - s.cz) >= 6)) out.push(s);
+  return out;
+}
 function setupEgg() {
   clearEgg();
-  const pool = EGG_SPOTS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  const pool = eggSpotsNow(); if (!pool.length) return; for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   pool.slice(0, 3).forEach(s => {
     const wx = cellCenter(s.cx) - s.nx * (CELL / 2 - 0.05), wz = cellCenter(s.cz) - s.nz * (CELL / 2 - 0.05), ry = s.nx !== 0 ? Math.PI / 2 : 0;
     // the fake panel: a plain steel service plate that blends in with the wall
@@ -4270,7 +4342,8 @@ LP('perk', 'pk2-boots', 'Velvet sprint boots', 3, null, ['#b479ff'], 'linear-gra
 LP('perk', 'pk2-vest', 'Gilded plated vest', 4, null, ['#ffd23a'], 'linear-gradient(90deg,#ffd23a,#6dd16d)');
 LP('perk', 'pk2-wind', 'Plasma second wind', 5, null, ['#7affff'], 'linear-gradient(90deg,#7affff,#ff4fd8)');
 LP('perk', 'pk2-blood', 'Crimson bloodthirst', 5, null, ['#ff4fd8'], 'linear-gradient(90deg,#ff4fd8,#7a0000)');
-LOOT.forEach(i => { if (i.kind === 'perk') i.desc = PERKS[i.id.split('-')[1]].desc; });
+L('tank', 'tk-1', 'Tank Protocol', 5, null, ['#8a9a5a'], 'linear-gradient(90deg,#8a9a5a,#3d4a2a)');
+LOOT.forEach(i => { if (i.kind === 'perk') i.desc = PERKS[i.id.split('-')[1]].desc; if (i.kind === 'tank') i.desc = 'One use, pulled from crates. At the start of your next Breach, Defuse or Defend round you roll in as a 900 HP tank: slower, armoured, shells open the vault.'; });
 const PK0 = { rl: 1, rec: 1, bloom: 1, move: 1, spd: 1, cr: 1 };
 function perkOf() { const id = Save.eq.perk; if (!id || id === 'default' || !Save.own.includes('perk:' + id)) return null; return PERKS[id.split('-')[1]] || null; }
 function perkFx() { const p = perkOf(); return p ? Object.assign({}, PK0, p) : PK0; }
@@ -4297,7 +4370,7 @@ const NOAMMO = { dmg: 1, spread: 1, rec: 1 };
 LOOT.forEach(i => { if (i.kind === 'ammo') i.desc = AMMO[i.id.split('-')[1]].desc; if (i.kind === 'laser') i.desc = 'Needs a 100 CR battery: lasts 3 rounds. Defenders flee from the beam. Toggle with the . key.'; });
 function ammoOnImpact(r, ox, oy, oz, dir) {
   const am = ammoFx(); if (!am.burn && !am.stun && !am.expl) return;
-  if (r.enemy && typeof r.enemy === 'object') {
+  if (r.enemy && !r.blocked && typeof r.enemy === 'object') {
     if (am.burn) r.enemy.burnT = 3;
     if (am.stun) r.enemy.stagger = Math.max(r.enemy.stagger || 0, am.stun);
   }
@@ -4313,7 +4386,7 @@ function ammoFx() { const id = Save.eq.ammo; if (!id || id === 'default' || !Sav
 const laserOwned = () => !!Save.eq.laser && Save.eq.laser !== 'default' && Save.own.includes('laser:' + Save.eq.laser);
 const lootBy = (kind, id) => LOOT.find(x => x.kind === kind && x.id === id);
 const lootKey = it => it.kind + ':' + it.id;
-const KIND_NAME = { gun: 'Gun skin', pskin: 'Outfit', scope: 'Scope tint', perk: 'Special perk', ammo: 'Ammo bonus', laser: 'Laser sight', shell: 'Shotgun shells' };
+const KIND_NAME = { gun: 'Gun skin', pskin: 'Outfit', scope: 'Scope tint', perk: 'Special perk', tank: 'Tank protocol', ammo: 'Ammo bonus', laser: 'Laser sight', shell: 'Shotgun shells' };
 function lootRng(seed) { let a = 0; for (let i = 0; i < seed.length; i++) a = (a * 31 + seed.charCodeAt(i)) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const PAT = {
   noise(c, S, p, R) { c.fillStyle = p[0]; c.fillRect(0, 0, S, S); for (let i = 0; i < 1100; i++) { c.fillStyle = p[1 + (i & 1)]; c.globalAlpha = 0.25 + R() * 0.3; c.fillRect(R() * S, R() * S, 1 + R() * 2, 1 + R() * 2); } c.globalAlpha = 0.07; c.strokeStyle = '#fff'; for (let y = 0; y < S; y += 3) { c.beginPath(); c.moveTo(0, y + R()); c.lineTo(S, y + R()); c.stroke(); } c.globalAlpha = 1; },
@@ -4408,6 +4481,7 @@ function lootRoll(minR, pack) {
   const pool = LOOT.filter(i => i.r === ri && !!i.pack === !!pack), it = pool[Math.floor(Math.random() * pool.length)];
   P_.k = ri >= 3 && pack ? 0 : (pack ? (P_.k || 0) + 1 : (P_.k || 0));
   P_.r = ri >= 2 ? 0 : P_.r + 1; P_.l = ri >= 4 ? 0 : P_.l + 1; P_.n = (P_.n || 0) + 1;
+  if (it.kind === 'tank') { Save.inv.tank = (Save.inv.tank || 0) + 1; return { it, dup: false, refund: 0 }; }
   const dup = Save.own.includes(lootKey(it));
   if (dup) { Save.dups = Save.dups || {}; Save.dups[lootKey(it)] = (Save.dups[lootKey(it)] || 0) + 1; } else Save.own.push(lootKey(it));
   return { it, dup, refund: dup ? sellPrice(it) : 0 };
@@ -4553,6 +4627,7 @@ function applySupplies() {
   const inv = Save.inv, used = [];
   P.magMul = 1; P.kits = 0; P.kitCool = 0; P.gloves = P.supp = P.hbOK = false; P.droneCap = 0;
   if (inv.mags > 0) { inv.mags--; P.magMul = 1.5; used.push('extended mags'); }
+  if ((inv.tank || 0) > 0 && ['breach', 'defuse', 'defend'].includes(G.mode)) { inv.tank--; activateTank(); used.push('Tank Protocol'); }
   { const pk = perkFx(); P.wind = !!pk.wind; if (pk.mag) P.magMul *= pk.mag; if (pk.hp) { P.maxHp = Math.round(P.maxHp * pk.hp); P.hp = P.maxHp; } const po = perkOf(); if (po) used.push(po.name + ' (perk)'); }
   if (inv.armor > 0) { inv.armor--; P.maxHp += 25; P.hp = P.maxHp; used.push('armour plate'); }
   if (inv.nades > 0) { inv.nades--; P.nades += 2; used.push('+2 grenades'); }
@@ -5413,7 +5488,7 @@ function updateTactics(dt) {
   const mv = P.alive && G.phase === 'action' && !drone.alive;
   let base = 0; if (mv) { const sp = Math.hypot(P.vx || 0, P.vz || 0); if (sp > 0.3) base = P.sprint ? 0.9 : P.crouch > 0.5 ? 0.18 : 0.38; }
   NOISE.v = Math.max(base * 0.999, NOISE.v - 1.6 * dt); const v = Math.max(base, NOISE.v);
-  NOISE.el.style.opacity = mv && (P.op.recon || P.hbOK) ? (v > 0.02 ? '.95' : '.45') : '0';
+  NOISE.el.style.opacity = mv && (P.op.recon || P.hbOK || G.mode === 'duel' || G.mode === 'mp') ? (v > 0.02 ? '.95' : '.45') : '0';
   NOISE.bar.style.width = Math.round(v * 100) + '%'; NOISE.bar.style.background = v > 0.7 ? '#ff5a4a' : v > 0.3 ? '#ffc24a' : '#6dff9a';
   NOISE.lab.textContent = v > 0.7 ? 'NOISE // LOUD' : v > 0.3 ? 'NOISE // AUDIBLE' : 'NOISE // QUIET';
   if (HB.t > 0) { HB.t -= dt; if (HB.t <= 0) HB.cd = 18; } else if (HB.cd > 0) HB.cd -= dt;
@@ -6219,7 +6294,13 @@ const playerBody = (function () {
   const g = new THREE.Group(), M = c => new THREE.MeshLambertMaterial({ color: c }), sk = M(0x2b3036), vest = M(0x1f4a6b), pants = M(0x23262a), glove = M(0x14161a), acc = M(0x3fa8ff);
   const add = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(boxGeo(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
   add(.17, .88, .2, pants, -.12, .44, 0); add(.17, .88, .2, pants, .12, .44, 0); add(.46, .62, .27, vest, 0, 1.22, 0); add(.4, .07, .07, acc, 0, 1.07, -.17);
-  add(.2, .2, .2, sk, 0, 1.66, 0); add(.26, .1, .26, vest, 0, 1.78, 0); add(.12, .56, .13, vest, -.29, 1.14, 0); add(.12, .56, .13, vest, .29, 1.14, 0); add(.06, .1, .55, glove, .04, 1.3, -.4);
+  add(.2, .2, .2, sk, 0, 1.66, 0); add(.26, .1, .26, vest, 0, 1.78, 0); add(.12, .56, .13, vest, -.29, 1.14, 0); add(.12, .56, .13, vest, .29, 1.14, 0);
+  const cg = new THREE.Group(); cg.position.set(0, 1.2, -0.3); cg.rotation.x = -0.4; g.add(cg);
+  const cb = (w, h, d, c, x, y, z, em) => { const m = new THREE.Mesh(boxGeo(w, h, d), new THREE.MeshLambertMaterial({ color: c, emissive: em || 0 })); m.position.set(x, y, z); cg.add(m); return m; };
+  cb(0.3, 0.04, 0.13, 0x1c2024, 0, 0, 0); cb(0.12, 0.014, 0.07, 0x103040, 0, 0.026, -0.01, 0x0b4a6a); cb(0.05, 0.05, 0.12, 0x2a3036, -0.16, -0.01, 0.02); cb(0.05, 0.05, 0.12, 0x2a3036, 0.16, -0.01, 0.02);
+  cb(0.016, 0.04, 0.016, 0x7b838b, -0.09, 0.035, 0.03); cb(0.016, 0.04, 0.016, 0x7b838b, 0.09, 0.035, 0.03); cb(0.01, 0.14, 0.01, 0x7b838b, 0.12, 0.09, -0.04);
+  const fa = (x, ry) => { const m = new THREE.Mesh(boxGeo(0.1, 0.1, 0.36), vest); m.position.set(x, 1.24, -0.2); m.rotation.y = ry; g.add(m); };
+  fa(-0.19, 0.4); fa(0.19, -0.4);
   g.userData.mats = { sk, vest, pants, glove }; g.visible = false; scene.add(g); return g;
 })();
 function updateDroneVis(dt) {
@@ -6732,7 +6813,7 @@ function frame(ts) {
 const CLS_COL = { 'Health': '#ff5a4a', 'Tactical': '#4aa3ff', 'Arena': '#ff5a4a', 'Survival': '#5fd36a', 'Breachers': '#ff9a3a', 'Tanks': '#8aa0b8', 'Recon and mobility': '#3ad6a0',
   'Assault rifles': '#ff9a3a', 'Battle rifles': '#e0544a', 'Marksman rifles': '#b479ff', 'Submachine guns': '#3ac6e8', 'Shotguns': '#f0cc3a', 'Light machine guns': '#6dd16d', 'Sniper rifles': '#ff7ad9', 'Launchers': '#ff5a9a',
   'Pistols': '#a9b4be', 'Magnums': '#d6a560', 'Weapons': '#f0cc3a', 'Tech': '#3ac6e8', 'Other': '#777f88' };
-const WPN_CLASS = { r4c: 'Assault rifles', m4a4: 'Assault rifles', aug: 'Assault rifles', ak47: 'Assault rifles', famas: 'Assault rifles', m16a4: 'Assault rifles', l85: 'Assault rifles', galil: 'Assault rifles', ak74: 'Assault rifles', fnc: 'Assault rifles', type95: 'Assault rifles', akm: 'Battle rifles', vz58: 'Battle rifles', acr: 'Assault rifles', hk416: 'Assault rifles', g36: 'Assault rifles', an94: 'Assault rifles', sg553: 'Assault rifles', g3: 'Battle rifles', mp9: 'Submachine guns', mac10: 'Submachine guns', bizon: 'Submachine guns', saiga12: 'Shotguns', rpk: 'Light machine guns', m60: 'Light machine guns', m1911: 'Pistols', tec9: 'Pistols',
+const WPN_CLASS = { r4c: 'Assault rifles', m4a4: 'Assault rifles', aug: 'Assault rifles', ak47: 'Assault rifles', famas: 'Assault rifles', stg44: 'Assault rifles', smg12: 'Submachine guns', m16a4: 'Assault rifles', l85: 'Assault rifles', galil: 'Assault rifles', ak74: 'Assault rifles', fnc: 'Assault rifles', type95: 'Assault rifles', akm: 'Battle rifles', vz58: 'Battle rifles', acr: 'Assault rifles', hk416: 'Assault rifles', g36: 'Assault rifles', an94: 'Assault rifles', sg553: 'Assault rifles', g3: 'Battle rifles', mp9: 'Submachine guns', mac10: 'Submachine guns', bizon: 'Submachine guns', saiga12: 'Shotguns', rpk: 'Light machine guns', m60: 'Light machine guns', m1911: 'Pistols', tec9: 'Pistols',
   fal: 'Battle rifles', scarh: 'Battle rifles', mcx: 'Battle rifles', m14: 'Battle rifles', sr25: 'Marksman rifles', svd: 'Marksman rifles',
   mp7: 'Submachine guns', uzi: 'Submachine guns', kriss: 'Submachine guns', mp5: 'Submachine guns', ump: 'Submachine guns', p90: 'Submachine guns',
   sb1: 'Shotguns', m870: 'Shotguns', m3k: 'Shotguns', spas: 'Shotguns', aa12: 'Shotguns', m249: 'Light machine guns', mg5: 'Light machine guns', negev: 'Light machine guns', gl: 'Launchers', msl: 'Launchers', tango: 'Sniper rifles', whisper: 'Sniper rifles', at4: 'Launchers',
@@ -6849,7 +6930,7 @@ function boot() {
   $('res-skip').addEventListener('click', () => { initAudio(); G.lockOK = !TC.on; startRound(true); requestLock(); });
   $('res-load').addEventListener('click', () => { clearZombieMode(); G.mode = 'breach'; G.state = 'menu'; G.phase = 'none'; enemies.forEach(e => enemyGroup.remove(e.model)); enemies.length = 0; showScreen('brief'); buildMap(); buildWorld(); mapDirty = true; });
   flkLoad(); $('menu').classList.add('on'); showScreen('brief');
-  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 73 };
+  const BUILD = { ver: '1.0.0', stage: 'alpha', n: 74 };   // alpha.74: panels, tank crate, shield, specter pulse, new guns
 const BUILD_LABEL = BUILD.ver + '-' + BUILD.stage + '.' + BUILD.n;
 (function () { const t = document.createElement('div'); t.id = 'buildtag'; t.textContent = 'v' + BUILD_LABEL; document.body.appendChild(t); const v = $('verline'); if (v) v.textContent = 'v' + BUILD_LABEL + '  //  ' + BUILD.stage.toUpperCase() + ' STAGE'; })();
 window.updRetPrev = updRetPrev;
@@ -6950,7 +7031,7 @@ function syncSliders() {
   const m = $('r-mute'); if (m) m.addEventListener('click', () => { loadout.mute = !loadout.mute; syncSliders(); saveCfg(); initAudio(); applyVol(); });
   syncSliders();
 })();
-window.__game = { svExport, svImport, devRedeem, DEV, Prog, WEAPONS, UNLOCK_LV, castRay, damageEnemy, fireFlame, OPERATORS, resetPlayer, tryFire, pickupIntel, endRound, FPSP, fpsTick, lootRoll, Store, RAR, sellPrice, startDM, updateDM, DM, lineClear, ammoOnImpact, updateBurns, traceBullet, perkFx, perkOf, PERKS, spProf, spreadDir, updatePerks, hurtPlayer, shellFx, shellOf, SHELLS, UNLOCK_LV, wgOpen, wgRender, wMove, peekGate, aimNear, shootMines, addMine, buildGunModel, rayVsEnemy, castRay, setFov, fovBase, toggleLaser, updateLaser, LZ, ammoFx, AMMO, laserOwned, circleGuard, applyVol, loadout, playAmb, vK, mines, placeMine, finishMine, nearMiss, bulletScare, duelMineSpot, aLayMine, rollPlan, DUEL, duLean, HC, hushCam, setStance, DA, toggleDrone, drone, RINGS, enemies, Store, LOOT, RAR, lootRoll, lootTex, vmMats, playerBody, drawSilhouette, WEAPONS, switchWeapon, duelGadget, decoys, dBars, DUEL_MAP, DM_MAP, nearestFree, keys, OPERATORS, DM, smokes, spawnSmoke, smokeBlocks, startDM, startDuel, ETYPES, makeEnemy, scaledDiff, updatePunish, DFN, DUEL, HAB, habLoad, habSave, habSample, FL, GLASSF, breakGlass, glassCell, traceBullet, damageWall, breakableNear, endRound, damageEnemy, hurtPlayer, mines, noiseEvent, floorKind, FL, EV, switchFloor, damageBoard, allEnemies, BOARDS, STAIRS, holeNear, BIND, KB, kbAssign, kbReset, kn, openHelp, closeHelp, mouse, T, toggleFullscreen, toggleDrone, G, P, enemies, fires, drone, loadout, startRound, endPrep, grid, tick: frame, ZW, supplies, startZombies, Store, FX, OBJV, OPERATORS, useAbility, bees, nades, mines, Prog, Save, ACHS, collidesY, nests, gases, DEF, tryClimb, EGG, ROSTER, RUNS, STAIR_L, STAIR_N, runCell, stairInfo, ROOMS, keys, drone, traceBullet, GLASSF, toggleDrone, Prog, EV, collidesY, FLK, HB, REINF_N: () => REINF_N };
+window.__game = { idx, GW, GH, animateEnemy, updateEnemy, activateTank, eggSpotsNow, svExport, svImport, devRedeem, DEV, Prog, WEAPONS, UNLOCK_LV, castRay, damageEnemy, fireFlame, OPERATORS, resetPlayer, tryFire, pickupIntel, endRound, FPSP, fpsTick, lootRoll, Store, RAR, sellPrice, startDM, updateDM, DM, lineClear, ammoOnImpact, updateBurns, traceBullet, perkFx, perkOf, PERKS, spProf, spreadDir, updatePerks, hurtPlayer, shellFx, shellOf, SHELLS, UNLOCK_LV, wgOpen, wgRender, wMove, peekGate, aimNear, shootMines, addMine, buildGunModel, rayVsEnemy, castRay, setFov, fovBase, toggleLaser, updateLaser, LZ, ammoFx, AMMO, laserOwned, circleGuard, applyVol, loadout, playAmb, vK, mines, placeMine, finishMine, nearMiss, bulletScare, duelMineSpot, aLayMine, rollPlan, DUEL, duLean, HC, hushCam, setStance, DA, toggleDrone, drone, RINGS, enemies, Store, LOOT, RAR, lootRoll, lootTex, vmMats, playerBody, drawSilhouette, WEAPONS, switchWeapon, duelGadget, decoys, dBars, DUEL_MAP, DM_MAP, nearestFree, keys, OPERATORS, DM, smokes, spawnSmoke, smokeBlocks, startDM, startDuel, ETYPES, makeEnemy, scaledDiff, updatePunish, DFN, DUEL, HAB, habLoad, habSave, habSample, FL, GLASSF, breakGlass, glassCell, traceBullet, damageWall, breakableNear, endRound, damageEnemy, hurtPlayer, mines, noiseEvent, floorKind, FL, EV, switchFloor, damageBoard, allEnemies, BOARDS, STAIRS, holeNear, BIND, KB, kbAssign, kbReset, kn, openHelp, closeHelp, mouse, T, toggleFullscreen, toggleDrone, G, P, enemies, fires, drone, loadout, startRound, endPrep, grid, tick: frame, ZW, supplies, startZombies, Store, FX, OBJV, OPERATORS, useAbility, bees, nades, mines, Prog, Save, ACHS, collidesY, nests, gases, DEF, tryClimb, EGG, ROSTER, RUNS, STAIR_L, STAIR_N, runCell, stairInfo, ROOMS, keys, drone, traceBullet, GLASSF, toggleDrone, Prog, EV, collidesY, FLK, HB, REINF_N: () => REINF_N };
   requestAnimationFrame(frame);
   requestAnimationFrame(() => requestAnimationFrame(() => { window.__loaded = true; const l = document.getElementById('loading'); if (l) { l.classList.add('done'); setTimeout(() => l.remove(), 700); } }));
 }
