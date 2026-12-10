@@ -4701,9 +4701,21 @@ const Att = {
     const d = Att.d(), gn = Att.get(d.grip), mn = Att.get(d.muz);
     $('lk-note').textContent = 'Equipped: grip ' + (gn ? gn.name : 'none') + ' // muzzle ' + (mn ? mn.name : 'none') + (mine.length ? '' : '.  Nothing owned yet. Buy attachments in the Store.');
     mine.forEach(a => g.appendChild(Att.card(a, true)));
+    try { Att.skinsInto(g); } catch (er) { console.error(er); }
   }
 };
 function attFx() { return Att.fx(); }
+Att.skinsInto = function (g) {
+  const defs = [['gun', 'Gun skins', typeof GUN_SKINS !== 'undefined' ? GUN_SKINS : []], ['scope', 'Scope tints', typeof SCOPE_SKINS !== 'undefined' ? SCOPE_SKINS : []], ['tracer', 'Tracers', typeof TRACER_SKINS !== 'undefined' ? TRACER_SKINS : []], ['pskin', 'Outfits', []]];
+  defs.forEach(([kind, title, base]) => {
+    const seen = new Set(), list = [];
+    base.concat(LOOT.filter(i => i.kind === kind)).forEach(it => { if (it && !seen.has(it.id)) { seen.add(it.id); list.push(it); } });
+    const have = list.filter(it => { try { return ownsItem(kind, it); } catch (e) { return false; } });
+    const h = document.createElement('h2'); h.style.cssText = 'grid-column:1/-1;margin:14px 0 2px'; h.textContent = title + '  ' + have.length + ' / ' + list.length; g.appendChild(h);
+    have.forEach(it => { const c = Store.card(kind, it, it.desc || ''); c.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setTimeout(() => Att.renderLocker(), 30))); g.appendChild(c); });
+  });
+};
+
 const Store = {
   tab: 'deals',
   lotTab: 'gun',
@@ -4822,7 +4834,7 @@ const Store = {
     $('store-cr').textContent = Save.cr; $('chip-cr').textContent = Save.cr + ' CR'; Store.renderLot(); Store.renderDeals();
     if (!Store._ti) { Store._ti = 1; const tb = $('store-tabs'); [['deals', 'Deals'], ['crates', 'Crates'], ['supplies', 'Supplies'], ['attach', 'Attachments'], ['cosmetics', 'Cosmetics']].forEach(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.dataset.k = k; b.textContent = n; b.addEventListener('click', () => { Store.tab = k; Store.showTab(); }); tb.appendChild(b); }); setInterval(Store.tick, 20000); }
     { const tot = LOOT.length, have = LOOT.filter(i => Save.own.includes(lootKey(i))).length; $('store-stat').textContent = 'Crate collection ' + have + ' / ' + tot + '  //  Lifetime spent ' + (Save.spent || 0) + ' CR'; }
-    Store.tick(); Store.showTab();
+    try { Att.renderLocker(); } catch (er) { } Store.tick(); Store.showTab();
     Save.eq.tracer = Save.eq.tracer || 'default';
     Att.renderStore();
     const g = $('store-gun'), s = $('store-scope'), u = $('store-sup'), tr = $('store-trc'); g.innerHTML = s.innerHTML = u.innerHTML = tr.innerHTML = '';
