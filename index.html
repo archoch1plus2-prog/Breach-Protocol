@@ -1,5 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%2310161c'/%3E%3Cpath%20d='M52%2022V12H12v40h40V42'%20fill='none'%20stroke='%239fb0bf'%20stroke-width='6'/%3E%3Cpath%20d='M63%2032H36'%20stroke='%23ff9a3a'%20stroke-width='6'/%3E%3Crect%20x='21'%20y='21'%20width='16'%20height='22'%20fill='%23ff9a3a'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Breach Protocol</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap">
@@ -896,6 +895,24 @@ function applyMapVariant(v) {
   }
   if (v.halls) { [[12, 5], [12, 6], [23, 7], [23, 8], [14, 17], [14, 18]].slice(0, 2 + (v.halls | 0) * 2).forEach(c => { if (grid[idx(c[0], c[1])] === T.SOFT) grid[idx(c[0], c[1])] = T.FLOOR; }); }
   if (v.sealed) { const ds = GROUND_DOORS.slice(); for (let k = 0; k < v.sealed && ds.length; k++) { const c = ds.splice(Math.floor(R_() * ds.length), 1)[0]; if (grid[idx(c[0], c[1])] === T.FLOOR) grid[idx(c[0], c[1])] = T.BAR; } }
+
+  if (v.gen || v.doors) {   // procedural layout: extra partitions with doorways, punched doorways, always keeping every room reachable
+    const reach = () => { const seen = new Uint8Array(GW * GH), st = [idx(2, 12)]; let n = 0; seen[st[0]] = 1;
+      while (st.length) { const c = st.pop(); n++; const x = c % GW, z = (c / GW) | 0; for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + d[0], Z = z + d[1]; if (X < 0 || Z < 0 || X >= GW || Z >= GH) continue; const j = idx(X, Z); if (seen[j]) continue; const g = grid[j]; if (g === T.FLOOR || g === T.OUT || g === T.BAR) { seen[j] = 1; st.push(j); } } } return n; };
+    const clear = (x, z) => nearDoor(x, z) || SPAWN_SPOTS.some(c => Math.abs(c[0] - x) <= 1 && Math.abs(c[1] - z) <= 1) || (x >= 7 && x <= 12 && z >= 13 && z <= 17) || (x >= 26 && x <= 28 && ((z >= 5 && z <= 9) || (z >= 15 && z <= 20))) || (x >= 14 && x <= 21 && z >= 8 && z <= 17);
+    let made = 0, tries = 0;
+    while (made < (v.gen | 0) && tries++ < 700) {
+      const hz = R_() < 0.5, len = 3 + Math.floor(R_() * 4), x0 = 8 + Math.floor(R_() * 19), z0 = 6 + Math.floor(R_() * 13), cells = [];
+      for (let k = 0; k < len; k++) { const x = hz ? x0 + k : x0, z = hz ? z0 : z0 + k; if (x > 27 || z > 19) break; cells.push([x, z]); }
+      if (cells.length < 3 || cells.some(c => grid[idx(c[0], c[1])] !== T.FLOOR || clear(c[0], c[1]))) continue;
+      const gap = 1 + Math.floor(R_() * (cells.length - 2)), gw = cells.length >= 5 ? 1 : 0, before = reach();
+      const walls = cells.filter((c, k) => k !== gap && k !== gap + gw); walls.forEach(c => { grid[idx(c[0], c[1])] = T.SOFT; });
+      if (reach() < before - walls.length) walls.forEach(c => { grid[idx(c[0], c[1])] = T.FLOOR; }); else made++;
+    }
+    const soft = []; for (let z = 6; z <= 19; z++) for (let x = 8; x <= 27; x++) { const i = idx(x, z); if (grid[i] !== T.SOFT || clear(x, z)) continue;
+      const fx = grid[idx(x - 1, z)] === T.FLOOR && grid[idx(x + 1, z)] === T.FLOOR, fz = grid[idx(x, z - 1)] === T.FLOOR && grid[idx(x, z + 1)] === T.FLOOR; if (fx !== fz) soft.push(i); }
+    for (let k = 0; k < (v.doors | 0) && soft.length; k++) grid[soft.splice(Math.floor(R_() * soft.length), 1)[0]] = T.FLOOR;
+  }
 }
 function buildMap() {
   grid.fill(T.OUT); floorKind.fill(0); wallHp.fill(0);
@@ -1782,7 +1799,7 @@ const WEAPONS = {
   type95: { id: 'type95', name: 'Type 95', slot: 0, kind: 'ar', sfx: 'ar', dmg: 28, rpm: 750, mag: 30, res: 150, reload: 2.3, modes: ['AUTO', 'SEMI'], spread: 0.008, rv: 0.0046, rh: 0.0018, pellets: 1, adsFov: 56, adsPos: 0.34, desc: 'Bullpup with a flat recoil curve.', stat: '28 dmg // 750 rpm // bullpup' },
   akm: { id: 'akm', name: 'AKM', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 39, rpm: 560, mag: 30, res: 90, reload: 2.6, modes: ['AUTO', 'SEMI'], spread: 0.014, rv: 0.0105, rh: 0.005, pellets: 1, adsFov: 60, adsPos: 0.34, desc: 'Heavier rounds, heavier kick.', stat: '39 dmg // 560 rpm' },
   vz58: { id: 'vz58', name: 'Vz. 58', slot: 0, kind: 'dmr', sfx: 'dmr', dmg: 34, rpm: 580, mag: 30, res: 120, reload: 2.5, modes: ['AUTO', 'SEMI'], spread: 0.011, rv: 0.0075, rh: 0.0032, pellets: 1, adsFov: 58, adsPos: 0.34, desc: 'Czech rifle with steady, controllable fire.', stat: '34 dmg // 580 rpm' },
-  smg12: { id: 'smg12', name: 'SMG-12', slot: 1, kind: 'smg', sfx: 'smg', dmg: 11, rpm: 900, mag: 32, res: 160, reload: 1.9, modes: ['AUTO', 'SEMI'], spread: 0.0125, rv: 0.0038, rh: 0.0024, pellets: 1, adsFov: 64, adsPos: 0.32, desc: 'Fast, light 9 mm with almost no kick. Great on the move.', stat: '11 dmg // 900 rpm // 32 rounds' },
+  smg12: { id: 'smg12', name: 'SMG-12', slot: 1, kind: 'smg', sfx: 'smg', dmg: 17, rpm: 950, mag: 32, res: 160, reload: 1.9, modes: ['AUTO', 'SEMI'], spread: 0.0125, rv: 0.0062, rh: 0.0042, pellets: 1, adsFov: 64, adsPos: 0.32, desc: 'Fast, light 9 mm with a lively kick. Great on the move.', stat: '17 dmg // 950 rpm // 32 rounds' },
   stg44: { id: 'stg44', name: 'StG 44', slot: 0, kind: 'ar', sfx: 'ar', dmg: 38, rpm: 520, mag: 30, res: 150, reload: 2.8, modes: ['AUTO', 'SEMI'], spread: 0.0085, rv: 0.0078, rh: 0.0032, pellets: 1, adsFov: 58, adsPos: 0.32, desc: 'LEGENDARY. The 1944 original that started the assault rifle: wooden furniture, a long curved magazine and a heavy 7.92 mm punch.', stat: '38 dmg // 520 rpm // legendary' },
   ak47:  { id: 'ak47', name: 'AK-47', slot: 0, kind: 'ar', sfx: 'ar', dmg: 36, rpm: 600, mag: 30, res: 120, reload: 2.5, modes: ['AUTO', 'SEMI'], spread: 0.013, rv: 0.0098, rh: 0.0046, pellets: 1, adsFov: 60, adsPos: 0.34, desc: 'Hits hard and kicks harder. Tame it in short bursts.', stat: '36 dmg // 600 rpm // heavy recoil' },
   famas: { id: 'famas', name: 'FAMAS', slot: 0, kind: 'ar', sfx: 'ar', dmg: 25, rpm: 950, mag: 25, res: 125, reload: 2.2, modes: ['AUTO', 'SEMI'], spread: 0.009, rv: 0.0048, rh: 0.002, pellets: 1, adsFov: 56, adsPos: 0.34, desc: 'French bullpup that empties a magazine in two seconds.', stat: '25 dmg // 950 rpm // bullpup' },
@@ -2848,6 +2865,7 @@ function damageEnemy(e, dmg, head, sx, sz, aoe) {
   if (!e.alive) return;
   if (aoe === undefined || aoe === 'pen') flankNote(e, sx, sz);
   dmg *= e.tp.take;
+  if (e.role === 'duel' && e.bb && sx !== undefined) { e.aware = Math.max(e.aware, 1.2); e.lastSeen = { x: P.cx, z: P.cz }; e.lostT = 0; e.bb.hunchOn = false; e.bb.coverHold = 0; e.bb.heard = { x: sx, z: sz, t: e.bb.t, kind: 'shot', loud: true }; }   // hit from anywhere: snap round and fight
   if (e.tp.shield) { e.shAgg = Math.min(1, (e.shAgg || 0) + 0.3); if (e.shAgg > 0.2) dmg *= 1 - 0.4 * e.shAgg; }
   let front = false;
   if (e.tp.shield && e.shHp > 0 && sx !== undefined && aoe !== 'burn' && !(HIT_Y !== null && (HIT_Y < 0.38 || HIT_Y > 1.52 * e.tp.scale))) { const dx = sx - e.x, dz = sz - e.z, dd = Math.hypot(dx, dz) || 1; front = (-Math.sin(e.yaw) * dx - Math.cos(e.yaw) * dz) / dd > 0.3 && !(head && (aoe === undefined || aoe === 'pen')); }
@@ -2934,7 +2952,7 @@ function canSeePlayer(e) {
   const dx = P.cx - e.x, dz = P.cz - e.z, d = Math.hypot(dx, dz);
   if (d > e.tp.sight * sightMul() * (P.op && P.op.small ? 0.82 : 1) * (P.stance === 3 ? 0.7 : P.stance === 2 ? 0.85 : 1)) return false;
   const dot = (-Math.sin(e.yaw) * dx - Math.cos(e.yaw) * dz) / (d || 1);
-  if (d > 2.5 && dot < 0.3) return false;
+  if (d > (e.role === 'duel' ? 14 : 2.5) && dot < 0.3) return false;   // duelists have all-round awareness at close range: no more sneaking up behind one
   if (smokes.length && smokeBlocks(e.x, e.z, P.cx, P.cz)) return false;
   const ey = e.h - 0.18;
   return hasLOS(e.x, ey, e.z, P.cx, P.y - 0.12, P.cz) || hasLOS(e.x, ey, e.z, P.cx, Math.max(0.5, P.y - 0.7), P.cz);
@@ -3074,7 +3092,7 @@ function updateEnemy(e, dt) {
   if (e.percT <= 0) { e.percT = 0.09; sees = canSeePlayer(e); e.seeNow = sees; }
   if (sees) {
     { const hu = e.hu || { rt: 1 }, dd = Math.hypot(P.cx - e.x, P.cz - e.z), surprise = (e.state === 'hold' || e.state === 'return') ? 1.3 : 1;   // people take longer to register a far or unexpected target, and are quicker when jumpy
-      e.aware = Math.min(1.2, e.aware + dt / Math.max(0.12, e.df.react * e.tp.react * hu.rt * surprise * (1 + dd / 45) * (e.wary > 0 ? 0.7 : 1))); }
+      e.aware = Math.min(1.2, e.aware + dt / Math.max(0.12, e.df.react * e.tp.react * hu.rt * surprise * (1 + dd / 45) * (e.wary > 0 ? 0.7 : 1) * (e.role === 'duel' && dd < 10 ? 0.45 : 1))); }
     e.lockT = (e.lockT || 0) + dt;
     e.lastSeen = { x: P.cx, z: P.cz }; e.lostT = 0;
     if (e.aware >= 1 && e.state !== 'combat') { e.state = 'combat'; e.path = null; e.fireT = 0.15 + (e.hu ? rnd(0.1, 0.45) * e.hu.rt : 0); e.burstLeft = 0; e.strafeT = 0; alertAllies(e, P.cx, P.cz); }
@@ -6357,6 +6375,11 @@ function duelBrain(e, dt, sees, dp, toP) {
   if (!e.bb) return;
   duelSense(e, dt, sees, dp, toP);
   if (e.state !== 'combat' && b_sees(e)) e.state = 'combat';
+  { const b = e.bb;   // watchdog: if it has been standing still for a while without seeing you, stop waiting and go and find you
+    if ((e.moveSpd || 0) > 0.4 || b.sees || e.state === 'blind') b.idleT = 0; else b.idleT = (b.idleT || 0) + dt;
+    if (b.sees) b.hunchOn = false;
+    else if (!b.hunchOn && b.idleT > (b.late ? 3.5 : 14) && !e.pk && b.act !== 'lay' && !(e.flashT > 0)) { b.hunchOn = true; b.act = ''; b.idleT = 0; }
+    if (b.hunchOn) { if (aHunch(e, b, dt) === BT_OK) { b.hunchOn = false; b.act = ''; b.idleT = 0; } duLean(e, dt); return; } }
   if (e.bb.sees) e.pk = null;
   else if (e.state !== 'blind' && !e.bb.haz && !(e.bb.brkT > 0) && peekGate(e, dt, true)) { duLean(e, dt); return; }
   if (circleGuard(e, dt)) duLean(e, dt); else { DUEL_TREE(e); duLean(e, dt); }
@@ -6465,6 +6488,7 @@ function startRound(skip) {
   clearZombieMode(); G.mode = loadout.mode === 'defuse' ? 'defuse' : 'breach'; G.convT = 0; G.convMsg = false;
   if (skip !== undefined) G.skipDrone = !!skip;
   clearTimeout(resultTimer);
+  if (!loadout.mapKey && loadout.mode !== 'zombies') { const g0 = rollMapVote()[0]; loadout.mapVar = g0.v; toast('Generated map: ' + g0.name); }
   buildMap(); buildWorld(); buildFloors(); resetEvents(); mapDirty = true;
   if (REINF_N) setTimeout(() => toast('Defenders reinforced ' + REINF_N + ' walls. Steel plates will not break'), 2500);
   nades.forEach(n => { scene.remove(n.m); }); nades.length = 0;
@@ -7264,8 +7288,8 @@ function assignGunSounds() {   // 8 primary-arm voices and 2 sidearm voices
 const MV_A = ['Granite', 'Hollow', 'Copper', 'Midnight', 'Harbor', 'Ashford', 'Ironwood', 'Summit'], MV_B = ['Row', 'Yard', 'Exchange', 'Depot', 'Annex', 'Works', 'Court', 'Terminal'];
 function rollMapVote() {
   const out = [{ key: 'base', name: 'Meridian Bank', desc: 'The standard layout.', stat: 'Classic', v: null }];
-  const mk = () => { const seed = Math.floor(Math.random() * 99999) + 1, r = mulb(seed), v = { seed, cover: Math.round(r() * 10), halls: r() < 0.55 ? (r() < 0.5 ? 1 : 2) : 0, sealed: r() < 0.5 ? 1 + Math.floor(r() * 3) : 0 };
-    const tags = []; if (v.cover > 4) tags.push('+' + v.cover + ' cover'); if (v.halls) tags.push('long halls'); if (v.sealed) tags.push(v.sealed + ' sealed doors');
+  const mk = () => { const seed = Math.floor(Math.random() * 99999) + 1, r = mulb(seed), v = { seed, cover: Math.round(r() * 10), halls: r() < 0.55 ? (r() < 0.5 ? 1 : 2) : 0, sealed: r() < 0.5 ? 1 + Math.floor(r() * 3) : 0, gen: 1 + Math.floor(r() * 4), doors: Math.floor(r() * 4) };
+    const tags = []; if (v.cover > 4) tags.push('+' + v.cover + ' cover'); if (v.halls) tags.push('long halls'); if (v.sealed) tags.push(v.sealed + ' sealed doors'); if (v.gen) tags.push(v.gen + ' new partition' + (v.gen > 1 ? 's' : '')); if (v.doors) tags.push(v.doors + ' new doorway' + (v.doors > 1 ? 's' : ''));
     return { key: 'v' + seed, name: MV_A[seed % 8] + ' ' + MV_B[(seed >> 3) % 8], desc: tags.length ? tags.join(', ') + '. Seed ' + seed + '.' : 'Open floor plan. Seed ' + seed + '.', stat: 'Seed ' + seed, v }; };
   out.length = 0; for (let i = 0; i < 3; i++) out.push(mk());
   return out;
@@ -7416,5 +7440,3 @@ Promise.resolve(devBootP).catch(() => { }).then(boot);
 })();
 </script>
 
-
-</body></html>
